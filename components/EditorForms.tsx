@@ -1,0 +1,622 @@
+
+import React, { useState } from 'react';
+import { ResumeData, Experience, Education, Skill, Language, CoverLetterData, CustomSection, CustomItem } from '../types';
+import { Trash2, Plus, Sparkles, Wand2, Edit2, X, ArrowUp, ArrowDown, Upload, Image as ImageIcon } from 'lucide-react';
+import { generateProfessionalSummary, improveExperienceDescription, generateCoverLetter } from '../services/geminiService';
+
+interface ResumeEditorProps {
+  data: ResumeData;
+  onChange: (data: ResumeData) => void;
+}
+
+export const ResumeEditor: React.FC<ResumeEditorProps> = ({ data, onChange }) => {
+  const [activeSection, setActiveSection] = useState<string>('personal');
+  const [loadingAI, setLoadingAI] = useState<string | null>(null);
+  const [newSectionName, setNewSectionName] = useState('');
+  const [isAddingSection, setIsAddingSection] = useState(false);
+
+  const updatePersonalInfo = (field: string, value: string) => {
+    onChange({
+      ...data,
+      personalInfo: { ...data.personalInfo, [field]: value }
+    });
+  };
+
+  const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        updatePersonalInfo('photoUrl', reader.result as string);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  const handleAISummary = async () => {
+    setLoadingAI('summary');
+    const summary = await generateProfessionalSummary(data);
+    onChange({ ...data, summary });
+    setLoadingAI(null);
+  };
+
+  const handleAIExperience = async (id: string, text: string, title: string) => {
+    setLoadingAI(`exp-${id}`);
+    const improved = await improveExperienceDescription(text, title);
+    const newExp = data.experience.map(e => e.id === id ? { ...e, description: improved } : e);
+    onChange({ ...data, experience: newExp });
+    setLoadingAI(null);
+  };
+
+  // Helper to update array items
+  const updateItem = <T extends { id: string }>(
+    collection: keyof ResumeData,
+    id: string,
+    field: keyof T,
+    value: any
+  ) => {
+    const list = (data[collection] as any[]).map(item => 
+      item.id === id ? { ...item, [field]: value } : item
+    );
+    onChange({ ...data, [collection]: list });
+  };
+
+  const addItem = (collection: 'experience' | 'education' | 'skills' | 'languages') => {
+    const id = Date.now().toString();
+    let newItem: any;
+    if (collection === 'experience') {
+      newItem = { id, company: '', position: '', location: '', startDate: '', endDate: '', current: false, description: '' };
+    } else if (collection === 'education') {
+      newItem = { id, institution: '', degree: '', location: '', startDate: '', endDate: '', current: false, description: '' };
+    } else if (collection === 'skills') {
+      newItem = { id, name: '', level: 3 };
+    } else {
+      newItem = { id, name: '', level: '' };
+    }
+    onChange({ ...data, [collection]: [...data[collection] as any, newItem] });
+  };
+
+  const removeItem = (collection: keyof ResumeData, id: string) => {
+    const list = (data[collection] as any[]).filter(item => item.id !== id);
+    onChange({ ...data, [collection]: list });
+  };
+
+  // Custom Sections Logic
+  const handleAddCustomSection = () => {
+    if (!newSectionName.trim()) return;
+    const newId = `custom-${Date.now()}`;
+    const newSection: CustomSection = {
+      id: newId,
+      title: newSectionName,
+      items: []
+    };
+    
+    // Add to custom sections AND the order list
+    const newOrder = [...data.sectionOrder];
+    // Insert before skills if present, otherwise at end
+    const skillsIndex = newOrder.indexOf('skills');
+    if (skillsIndex !== -1) {
+        newOrder.splice(skillsIndex, 0, newId);
+    } else {
+        newOrder.push(newId);
+    }
+
+    onChange({ 
+        ...data, 
+        customSections: [...data.customSections, newSection],
+        sectionOrder: newOrder
+    });
+    setNewSectionName('');
+    setIsAddingSection(false);
+    setActiveSection(newSection.id);
+  };
+
+  const removeCustomSection = (id: string) => {
+    if(confirm('Delete this entire section?')) {
+      onChange({ 
+          ...data, 
+          customSections: data.customSections.filter(s => s.id !== id),
+          sectionOrder: data.sectionOrder.filter(sid => sid !== id)
+      });
+      setActiveSection('personal');
+    }
+  };
+
+  const addCustomItem = (sectionId: string) => {
+    const newItem: CustomItem = {
+      id: Date.now().toString(),
+      title: '',
+      subtitle: '',
+      dateStr: '',
+      description: ''
+    };
+    const newSections = data.customSections.map(s => 
+      s.id === sectionId ? { ...s, items: [...s.items, newItem] } : s
+    );
+    onChange({ ...data, customSections: newSections });
+  };
+
+  const updateCustomItem = (sectionId: string, itemId: string, field: keyof CustomItem, value: string) => {
+    const newSections = data.customSections.map(s => 
+      s.id === sectionId ? {
+        ...s,
+        items: s.items.map(i => i.id === itemId ? { ...i, [field]: value } : i)
+      } : s
+    );
+    onChange({ ...data, customSections: newSections });
+  };
+
+  const removeCustomItem = (sectionId: string, itemId: string) => {
+    const newSections = data.customSections.map(s => 
+      s.id === sectionId ? {
+        ...s,
+        items: s.items.filter(i => i.id !== itemId)
+      } : s
+    );
+    onChange({ ...data, customSections: newSections });
+  };
+
+  const updateCustomSectionTitle = (id: string, newTitle: string) => {
+     const newSections = data.customSections.map(s => 
+      s.id === id ? { ...s, title: newTitle } : s
+    );
+    onChange({ ...data, customSections: newSections });
+  }
+
+  // Section Ordering Logic
+  const moveSection = (sectionId: string, direction: 'up' | 'down') => {
+    const order = [...data.sectionOrder];
+    const index = order.indexOf(sectionId);
+    if (index === -1) return;
+
+    if (direction === 'up' && index > 0) {
+       [order[index], order[index - 1]] = [order[index - 1], order[index]];
+    } else if (direction === 'down' && index < order.length - 1) {
+       [order[index], order[index + 1]] = [order[index + 1], order[index]];
+    }
+    onChange({ ...data, sectionOrder: order });
+  }
+
+  return (
+    <div className="space-y-6 pb-20">
+      {/* Document Title Edit */}
+      <div className="mb-4">
+        <label className="block text-xs font-medium text-gray-400 mb-1 uppercase tracking-wide">Document Name</label>
+        <div className="flex items-center gap-2">
+           <Edit2 size={16} className="text-gray-400"/>
+           <input 
+             value={data.title}
+             onChange={(e) => onChange({...data, title: e.target.value})}
+             className="font-bold text-gray-800 border-b border-transparent hover:border-gray-300 focus:border-brand-500 focus:outline-none w-full"
+           />
+        </div>
+      </div>
+
+      {/* Navigation for Sections */}
+      <div className="flex flex-wrap gap-2 pb-2 border-b border-gray-200">
+        <button
+            onClick={() => setActiveSection('personal')}
+            className={`px-3 py-1.5 rounded-full text-sm font-medium whitespace-nowrap transition-colors ${
+              activeSection === 'personal' ? 'bg-brand-600 text-white' : 'bg-white text-gray-600 hover:bg-gray-100'
+            }`}
+          >
+            Personal
+        </button>
+
+        {data.sectionOrder.map(secId => {
+           let label = secId.charAt(0).toUpperCase() + secId.slice(1);
+           // Handle known standard IDs
+           if (secId === 'experience') label = 'Experience';
+           if (secId === 'education') label = 'Education';
+           if (secId === 'skills') label = 'Skills';
+           if (secId === 'languages') label = 'Languages';
+           if (secId === 'summary') label = 'Summary';
+
+           // Handle custom section IDs
+           const customSec = data.customSections.find(s => s.id === secId);
+           if (customSec) label = customSec.title;
+
+           return (
+            <button
+                key={secId}
+                onClick={() => setActiveSection(secId)}
+                className={`px-3 py-1.5 rounded-full text-sm font-medium whitespace-nowrap transition-colors flex items-center gap-1 ${
+                activeSection === secId ? 'bg-brand-600 text-white' : 'bg-white text-gray-600 hover:bg-gray-100'
+                }`}
+            >
+                {label}
+            </button>
+           )
+        })}
+
+        {/* Add Section Button */}
+        {isAddingSection ? (
+          <div className="flex items-center gap-1 animate-fadeIn">
+            <input 
+              autoFocus
+              className="px-2 py-1 text-sm border border-brand-300 rounded focus:outline-none"
+              placeholder="Section Name..."
+              value={newSectionName}
+              onChange={(e) => setNewSectionName(e.target.value)}
+              onKeyDown={(e) => e.key === 'Enter' && handleAddCustomSection()}
+            />
+            <button onClick={handleAddCustomSection} className="text-green-600 hover:bg-green-50 p-1 rounded"><Plus size={16}/></button>
+            <button onClick={() => setIsAddingSection(false)} className="text-red-400 hover:bg-red-50 p-1 rounded"><X size={16}/></button>
+          </div>
+        ) : (
+          <button
+            onClick={() => setIsAddingSection(true)}
+            className="px-3 py-1.5 rounded-full text-sm font-medium bg-gray-100 text-gray-500 hover:bg-gray-200 hover:text-gray-800 flex items-center gap-1 transition-colors"
+          >
+            <Plus size={14} /> Add Section
+          </button>
+        )}
+      </div>
+
+      {activeSection === 'personal' && (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <Input label="Full Name" value={data.personalInfo.fullName} onChange={v => updatePersonalInfo('fullName', v)} />
+          <Input label="Job Title" value={data.personalInfo.jobTitle} onChange={v => updatePersonalInfo('jobTitle', v)} />
+          
+           {/* Photo Upload */}
+           <div className="col-span-1 md:col-span-2 bg-gray-50 p-4 rounded-lg border border-gray-200 border-dashed text-center">
+             <label className="block text-xs font-medium text-gray-500 mb-2 uppercase tracking-wide">Profile Photo</label>
+             <div className="flex flex-col items-center justify-center">
+                {data.personalInfo.photoUrl ? (
+                    <div className="relative mb-3 group">
+                        <img src={data.personalInfo.photoUrl} alt="Preview" className="w-24 h-24 rounded-full object-cover border-2 border-brand-200 shadow-sm" />
+                        <button 
+                            onClick={() => updatePersonalInfo('photoUrl', '')}
+                            className="absolute -top-2 -right-2 bg-red-500 text-white p-1 rounded-full shadow-md opacity-0 group-hover:opacity-100 transition-opacity"
+                        >
+                            <Trash2 size={12}/>
+                        </button>
+                    </div>
+                ) : (
+                    <div className="w-24 h-24 rounded-full bg-gray-200 flex items-center justify-center text-gray-400 mb-3">
+                        <ImageIcon size={32}/>
+                    </div>
+                )}
+                
+                <label className="cursor-pointer bg-white border border-gray-300 px-4 py-2 rounded-lg text-sm font-medium hover:bg-gray-50 flex items-center gap-2 transition-colors">
+                    <Upload size={16}/>
+                    {data.personalInfo.photoUrl ? 'Change Photo' : 'Upload Photo'}
+                    <input type="file" className="hidden" accept="image/*" onChange={handleImageUpload} />
+                </label>
+                <p className="text-xs text-gray-400 mt-2">Recommended: Square format, max 2MB.</p>
+             </div>
+          </div>
+
+          <Input label="Email" value={data.personalInfo.email} onChange={v => updatePersonalInfo('email', v)} />
+          <Input label="Phone" value={data.personalInfo.phone} onChange={v => updatePersonalInfo('phone', v)} />
+          <div className="col-span-2">
+            <Input label="Address" value={data.personalInfo.address} onChange={v => updatePersonalInfo('address', v)} />
+          </div>
+          <Input label="Birth Date" type="date" value={data.personalInfo.birthDate || ''} onChange={v => updatePersonalInfo('birthDate', v)} />
+          <Input label="Birth Place" value={data.personalInfo.birthPlace || ''} onChange={v => updatePersonalInfo('birthPlace', v)} />
+        </div>
+      )}
+
+      {activeSection === 'summary' && (
+        <div className="space-y-4">
+          <div className="flex justify-between items-center">
+            <div className="flex items-center gap-2">
+                <label className="block text-sm font-medium text-gray-700">Professional Summary</label>
+                <ReorderButtons onUp={() => moveSection('summary', 'up')} onDown={() => moveSection('summary', 'down')} />
+            </div>
+            <button 
+              onClick={handleAISummary}
+              disabled={!!loadingAI}
+              className="flex items-center gap-1 text-xs bg-purple-100 text-purple-700 px-3 py-1 rounded-full hover:bg-purple-200"
+            >
+              {loadingAI === 'summary' ? 'Generating...' : <><Sparkles size={12}/> AI Generate</>}
+            </button>
+          </div>
+          <textarea
+            className="w-full h-32 p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-brand-500 focus:border-transparent"
+            value={data.summary || ''}
+            onChange={(e) => onChange({...data, summary: e.target.value})}
+            placeholder="Write a short professional summary..."
+          />
+        </div>
+      )}
+
+      {activeSection === 'experience' && (
+        <div className="space-y-6">
+          <div className="flex items-center justify-between border-b pb-2">
+             <h3 className="font-bold text-gray-700">Experience</h3>
+             <ReorderButtons onUp={() => moveSection('experience', 'up')} onDown={() => moveSection('experience', 'down')} />
+          </div>
+          {data.experience.map((exp) => (
+            <div key={exp.id} className="bg-white p-4 rounded-xl border border-gray-200 shadow-sm relative group">
+              <button 
+                onClick={() => removeItem('experience', exp.id)}
+                className="absolute top-4 right-4 text-gray-400 hover:text-red-500"
+              >
+                <Trash2 size={18} />
+              </button>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                <Input label="Position" value={exp.position} onChange={v => updateItem<Experience>('experience', exp.id, 'position', v)} />
+                <Input label="Company" value={exp.company} onChange={v => updateItem<Experience>('experience', exp.id, 'company', v)} />
+                <Input label="Start Date" type="month" value={exp.startDate} onChange={v => updateItem<Experience>('experience', exp.id, 'startDate', v)} />
+                <div className="flex flex-col">
+                   <Input label="End Date" type="month" value={exp.endDate} onChange={v => updateItem<Experience>('experience', exp.id, 'endDate', v)} disabled={exp.current} />
+                   <label className="flex items-center mt-2 text-xs text-gray-600">
+                     <input type="checkbox" checked={exp.current} onChange={(e) => updateItem<Experience>('experience', exp.id, 'current', e.target.checked)} className="mr-1" />
+                     Current Job
+                   </label>
+                </div>
+                <Input label="Location" value={exp.location} onChange={v => updateItem<Experience>('experience', exp.id, 'location', v)} />
+              </div>
+              <div>
+                <div className="flex justify-between items-center mb-1">
+                   <label className="text-xs font-medium text-gray-500">Description</label>
+                   <button 
+                      onClick={() => handleAIExperience(exp.id, exp.description, exp.position)}
+                      disabled={!!loadingAI || !exp.description}
+                      className="text-xs text-purple-600 hover:text-purple-800 flex items-center gap-1"
+                   >
+                     <Wand2 size={12}/> AI Improve
+                   </button>
+                </div>
+                <textarea
+                  className="w-full h-24 p-2 text-sm border border-gray-300 rounded focus:outline-none focus:border-brand-500"
+                  value={exp.description}
+                  onChange={(e) => updateItem<Experience>('experience', exp.id, 'description', e.target.value)}
+                  placeholder="• Task 1..."
+                />
+              </div>
+            </div>
+          ))}
+          <button 
+            onClick={() => addItem('experience')}
+            className="w-full py-3 border-2 border-dashed border-gray-300 rounded-lg text-gray-500 hover:border-brand-500 hover:text-brand-500 flex items-center justify-center gap-2"
+          >
+            <Plus size={20} /> Add Experience
+          </button>
+        </div>
+      )}
+
+      {activeSection === 'education' && (
+        <div className="space-y-6">
+           <div className="flex items-center justify-between border-b pb-2">
+             <h3 className="font-bold text-gray-700">Education</h3>
+             <ReorderButtons onUp={() => moveSection('education', 'up')} onDown={() => moveSection('education', 'down')} />
+          </div>
+          {data.education.map((edu) => (
+            <div key={edu.id} className="bg-white p-4 rounded-xl border border-gray-200 shadow-sm relative">
+              <button 
+                onClick={() => removeItem('education', edu.id)}
+                className="absolute top-4 right-4 text-gray-400 hover:text-red-500"
+              >
+                <Trash2 size={18} />
+              </button>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-2">
+                <Input label="Degree / Certificate" value={edu.degree} onChange={v => updateItem<Education>('education', edu.id, 'degree', v)} />
+                <Input label="Institution" value={edu.institution} onChange={v => updateItem<Education>('education', edu.id, 'institution', v)} />
+                <Input label="Start Date" type="month" value={edu.startDate} onChange={v => updateItem<Education>('education', edu.id, 'startDate', v)} />
+                <Input label="End Date" type="month" value={edu.endDate} onChange={v => updateItem<Education>('education', edu.id, 'endDate', v)} />
+              </div>
+            </div>
+          ))}
+           <button 
+            onClick={() => addItem('education')}
+            className="w-full py-3 border-2 border-dashed border-gray-300 rounded-lg text-gray-500 hover:border-brand-500 hover:text-brand-500 flex items-center justify-center gap-2"
+          >
+            <Plus size={20} /> Add Education
+          </button>
+        </div>
+      )}
+
+       {activeSection === 'skills' && (
+        <div>
+           <div className="flex items-center justify-between border-b pb-2 mb-4">
+             <h3 className="font-bold text-gray-700">Skills</h3>
+             <ReorderButtons onUp={() => moveSection('skills', 'up')} onDown={() => moveSection('skills', 'down')} />
+          </div>
+          <div className="grid grid-cols-1 gap-4 mb-6">
+             {data.skills.map((skill) => (
+                <div key={skill.id} className="flex gap-2 items-center">
+                   <input 
+                    className="flex-1 p-2 border rounded" 
+                    value={skill.name} 
+                    onChange={(e) => updateItem<Skill>('skills', skill.id, 'name', e.target.value)} 
+                    placeholder="Skill name (e.g. React)"
+                   />
+                   <select 
+                    className="p-2 border rounded"
+                    value={skill.level}
+                    onChange={(e) => updateItem<Skill>('skills', skill.id, 'level', parseInt(e.target.value))}
+                   >
+                     {[1,2,3,4,5].map(n => <option key={n} value={n}>{n}/5</option>)}
+                   </select>
+                   <button onClick={() => removeItem('skills', skill.id)} className="text-red-400 hover:text-red-600"><Trash2 size={18}/></button>
+                </div>
+             ))}
+             <button onClick={() => addItem('skills')} className="text-sm text-brand-600 font-medium flex items-center gap-1"><Plus size={16}/> Add Skill</button>
+          </div>
+        </div>
+      )}
+
+       {activeSection === 'languages' && (
+        <div>
+           <div className="flex items-center justify-between border-b pb-2 mb-4">
+             <h3 className="font-bold text-gray-700">Languages</h3>
+             <ReorderButtons onUp={() => moveSection('languages', 'up')} onDown={() => moveSection('languages', 'down')} />
+          </div>
+          <div className="grid grid-cols-1 gap-4 border-t pt-4">
+             {data.languages.map((lang) => (
+                <div key={lang.id} className="flex gap-2 items-center">
+                   <input 
+                    className="flex-1 p-2 border rounded" 
+                    value={lang.name} 
+                    onChange={(e) => updateItem<Language>('languages', lang.id, 'name', e.target.value)} 
+                    placeholder="Language (e.g. German)"
+                   />
+                   <input 
+                    className="flex-1 p-2 border rounded"
+                    value={lang.level}
+                    onChange={(e) => updateItem<Language>('languages', lang.id, 'level', e.target.value)}
+                    placeholder="Level (e.g. Native)"
+                   />
+                   <button onClick={() => removeItem('languages', lang.id)} className="text-red-400 hover:text-red-600"><Trash2 size={18}/></button>
+                </div>
+             ))}
+             <button onClick={() => addItem('languages')} className="text-sm text-brand-600 font-medium flex items-center gap-1"><Plus size={16}/> Add Language</button>
+          </div>
+        </div>
+      )}
+
+      {/* CUSTOM SECTIONS RENDERER */}
+      {data.customSections.map(section => {
+        if (activeSection !== section.id) return null;
+        return (
+           <div key={section.id} className="space-y-6">
+              <div className="flex justify-between items-center bg-gray-50 p-3 rounded-lg border border-gray-200">
+                <div className="w-full mr-4">
+                   <label className="text-xs uppercase font-bold text-gray-400">Section Title</label>
+                   <input 
+                     value={section.title} 
+                     onChange={(e) => updateCustomSectionTitle(section.id, e.target.value)}
+                     className="w-full bg-transparent font-bold text-lg focus:outline-none border-b border-transparent hover:border-gray-300 focus:border-brand-500"
+                   />
+                </div>
+                 <div className="flex items-center gap-4">
+                    <ReorderButtons onUp={() => moveSection(section.id, 'up')} onDown={() => moveSection(section.id, 'down')} />
+                    <button 
+                    onClick={() => removeCustomSection(section.id)}
+                    className="text-red-500 hover:bg-red-50 p-2 rounded-lg text-sm flex items-center gap-2 whitespace-nowrap"
+                    >
+                    <Trash2 size={16}/>
+                    </button>
+                 </div>
+              </div>
+
+              {section.items.map(item => (
+                 <div key={item.id} className="bg-white p-4 rounded-xl border border-gray-200 shadow-sm relative">
+                    <button 
+                      onClick={() => removeCustomItem(section.id, item.id)}
+                      className="absolute top-4 right-4 text-gray-400 hover:text-red-500"
+                    >
+                      <Trash2 size={18} />
+                    </button>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-3">
+                      <Input label="Title (e.g. Project Name)" value={item.title} onChange={v => updateCustomItem(section.id, item.id, 'title', v)} />
+                      <Input label="Subtitle (e.g. Role/Org)" value={item.subtitle} onChange={v => updateCustomItem(section.id, item.id, 'subtitle', v)} />
+                      <Input label="Date / Year" value={item.dateStr || ''} onChange={v => updateCustomItem(section.id, item.id, 'dateStr', v)} />
+                    </div>
+                    <Input label="Description" value={item.description || ''} onChange={v => updateCustomItem(section.id, item.id, 'description', v)} />
+                 </div>
+              ))}
+
+              <button 
+                onClick={() => addCustomItem(section.id)}
+                className="w-full py-3 border-2 border-dashed border-gray-300 rounded-lg text-gray-500 hover:border-brand-500 hover:text-brand-500 flex items-center justify-center gap-2"
+              >
+                <Plus size={20} /> Add Item to {section.title}
+              </button>
+           </div>
+        )
+      })}
+
+    </div>
+  );
+};
+
+const ReorderButtons: React.FC<{ onUp: () => void; onDown: () => void }> = ({ onUp, onDown }) => (
+    <div className="flex items-center bg-gray-100 rounded-lg p-1 gap-1">
+        <button onClick={onUp} className="p-1 hover:bg-white rounded hover:shadow text-gray-600" title="Move Up"><ArrowUp size={14}/></button>
+        <button onClick={onDown} className="p-1 hover:bg-white rounded hover:shadow text-gray-600" title="Move Down"><ArrowDown size={14}/></button>
+    </div>
+);
+
+interface CoverLetterEditorProps {
+  data: CoverLetterData;
+  resumeData: ResumeData; // Needed for context AI
+  onChange: (data: CoverLetterData) => void;
+}
+
+export const CoverLetterEditor: React.FC<CoverLetterEditorProps> = ({ data, resumeData, onChange }) => {
+  const [loading, setLoading] = useState(false);
+
+  const update = (field: keyof CoverLetterData, value: string) => {
+    onChange({ ...data, [field]: value });
+  };
+
+  const handleAIGenerate = async () => {
+    setLoading(true);
+    const content = await generateCoverLetter(resumeData, data.recipientCompany, data.recipientName, data.subject);
+    update('content', content);
+    setLoading(false);
+  };
+
+  return (
+    <div className="space-y-6">
+      
+       {/* Document Title Edit */}
+       <div className="mb-4">
+        <label className="block text-xs font-medium text-gray-400 mb-1 uppercase tracking-wide">Document Name</label>
+        <div className="flex items-center gap-2">
+           <Edit2 size={16} className="text-gray-400"/>
+           <input 
+             value={data.title}
+             onChange={(e) => onChange({...data, title: e.target.value})}
+             className="font-bold text-gray-800 border-b border-transparent hover:border-gray-300 focus:border-brand-500 focus:outline-none w-full"
+           />
+        </div>
+      </div>
+
+      <div className="p-4 bg-purple-50 border border-purple-100 rounded-lg">
+        <h3 className="font-bold text-purple-800 mb-2 flex items-center gap-2"><Sparkles size={16}/> AI Writer</h3>
+        <p className="text-xs text-purple-600 mb-4">Fill in the recipient details below and let AI write a first draft for you based on your resume.</p>
+        <button 
+          onClick={handleAIGenerate}
+          disabled={loading}
+          className="w-full bg-purple-600 text-white py-2 rounded-md hover:bg-purple-700 transition disabled:opacity-50"
+        >
+          {loading ? 'Generating...' : 'Generate Draft'}
+        </button>
+      </div>
+
+      <div className="grid grid-cols-1 gap-4">
+        <Input label="Recipient Name" value={data.recipientName} onChange={v => update('recipientName', v)} placeholder="e.g. Frau Müller" />
+        <Input label="Company Name" value={data.recipientCompany} onChange={v => update('recipientCompany', v)} placeholder="e.g. Tech Corp GmbH" />
+        <Input label="Recipient Address" value={data.recipientAddress} onChange={v => update('recipientAddress', v)} />
+        <Input label="Subject / Position" value={data.subject} onChange={v => update('subject', v)} placeholder="e.g. Bewerbung als Web Developer" />
+        <Input label="Salutation" value={data.salutation} onChange={v => update('salutation', v)} placeholder="e.g. Sehr geehrte Frau Müller," />
+      </div>
+
+      <div>
+        <label className="block text-sm font-medium text-gray-700 mb-1">Letter Content</label>
+        <textarea
+          className="w-full h-96 p-4 border border-gray-300 rounded-lg focus:ring-2 focus:ring-brand-500 focus:border-transparent font-serif leading-relaxed"
+          value={data.content}
+          onChange={(e) => update('content', e.target.value)}
+        />
+      </div>
+    </div>
+  );
+};
+
+
+// Helper Input Component
+const Input: React.FC<{
+  label: string;
+  value: string;
+  onChange: (val: string) => void;
+  type?: string;
+  placeholder?: string;
+  disabled?: boolean;
+}> = ({ label, value, onChange, type = "text", placeholder, disabled }) => (
+  <div className="w-full">
+    <label className="block text-xs font-medium text-gray-500 mb-1 uppercase tracking-wide">{label}</label>
+    <input
+      type={type}
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+      className="w-full p-2 text-sm border border-gray-300 rounded focus:outline-none focus:border-brand-500 disabled:bg-gray-100"
+      placeholder={placeholder}
+      disabled={disabled}
+    />
+  </div>
+);
