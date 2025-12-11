@@ -30,30 +30,86 @@
       }
     </script>
     <style>
-      @media print {
-        @page { margin: 0; }
-        body { margin: 0; -webkit-print-color-adjust: exact; }
-        .no-print { display: none !important; }
-        .print-only { display: block !important; }
-        .print-container { 
-          width: 100%; 
-          height: 100%; 
-          overflow: visible; 
-        }
+      /* Screen View: Simulate separate pages like Word */
+      .document-viewer {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding-bottom: 50px;
       }
-      .A4 {
+
+      /* 
+         This simulates multiple pages in one long div using a repeating background.
+         297mm (Page) + 10mm (Gap) = 307mm repeating gradient.
+      */
+      .A4-page {
         width: 210mm;
         min-height: 297mm;
-        background: white;
         margin: 0 auto;
-        box-shadow: 0 0 10px rgba(0,0,0,0.1);
+        
+        /* The visual "Page Split" trick */
+        background-color: #52525b; /* Dark gray gap color */
+        background-image: linear-gradient(#ffffff 297mm, transparent 297mm);
+        background-size: 100% 307mm; /* 297mm white + 10mm gap */
+        background-repeat: repeat-y;
+        
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+        
+        /* Important: Allow content to flow, but visualize limits */
+        position: relative;
+        overflow: visible; 
       }
+
+      /* Helper to visualize where the text is relative to the page gap */
+      .A4-page::before {
+        content: "";
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: -20px;
+        border-left: 1px dashed #ccc;
+      }
+
+      /* Print View: Remove gaps, shadows, and force standard margins */
       @media print {
-        .A4 {
-          box-shadow: none;
-          margin: 0;
-          width: 100%;
+        @page { 
+          size: A4; 
+          margin: 0; 
         }
+        body { 
+          margin: 0; 
+          -webkit-print-color-adjust: exact; 
+          background: white;
+        }
+        .document-viewer {
+          display: block;
+          padding: 0;
+        }
+        .A4-page {
+          width: 210mm;
+          min-height: 297mm;
+          margin: 0;
+          box-shadow: none;
+          background: white; /* Reset background for print */
+          padding: 0; /* Padding is handled by inner containers */
+        }
+        
+        /* Force page breaks */
+        .page-break { 
+          page-break-before: always; 
+        }
+        
+        /* Prevent elements from being cut in half */
+        .break-inside-avoid {
+          break-inside: avoid;
+          page-break-inside: avoid;
+        }
+        
+        .no-print { display: none !important; }
+        .print-only { display: block !important; }
+        
+        /* Hide scrollbars */
+        ::-webkit-scrollbar { display: none; }
       }
     </style>
   <script type="importmap">

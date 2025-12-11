@@ -1,5 +1,14 @@
 
-export type TemplateType = 'modern' | 'classic' | 'minimalist' | 'professional' | 'creative';
+export type TemplateType = 'modern' | 'classic' | 'minimalist' | 'professional' | 'creative' | 'executive';
+
+export type FontFamily = 'sans' | 'serif' | 'mono';
+export type FontSize = 'small' | 'medium' | 'large';
+
+export interface DesignSettings {
+  color: string;
+  font: FontFamily;
+  size: FontSize;
+}
 
 export interface PersonalInfo {
   fullName: string;
