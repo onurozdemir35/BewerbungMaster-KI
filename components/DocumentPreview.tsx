@@ -87,8 +87,9 @@ const DocumentPreview: React.FC<Props> = ({ type, resumeData, coverLetterData, f
   const rootFontSize = getRootFontSize();
   
   const themeStyle = { '--theme-color': design.color } as React.CSSProperties;
-  // COMPACT PADDING: Reduced from 15mm to 12mm top/bottom
-  const contentPadding = "px-[15mm] pt-[12mm] pb-[12mm]"; 
+  
+  // UPDATED PADDING: Equal top and bottom (15mm)
+  const contentPadding = "px-[15mm] py-[15mm]"; 
 
   // PHOTO HANDLING
   const handlePhotoClick = (e: React.MouseEvent) => { e.stopPropagation(); if(fileInputRef.current) fileInputRef.current.click(); };
@@ -120,7 +121,7 @@ const DocumentPreview: React.FC<Props> = ({ type, resumeData, coverLetterData, f
       }
   };
 
-  // --- RESUME TEMPLATES (COMPACT VERSIONS) ---
+  // --- RESUME TEMPLATES (UPDATED PHOTO SIZES) ---
 
   // 1. MODERN
   const ModernResume = () => {
@@ -138,7 +139,8 @@ const DocumentPreview: React.FC<Props> = ({ type, resumeData, coverLetterData, f
                         <div className="flex items-center gap-1.5"><MapPin size="1em" className="text-[var(--theme-color)]"/> {rData.personalInfo.address}</div>
                     </div>
                 </div>
-                {showPhoto && <div className={`w-20 h-28 ${photo.containerClass}`}>{pInfo.photoUrl && <img src={pInfo.photoUrl} style={photo.imgStyle}/>}{photo.overlay}</div>}
+                {/* Photo increased from w-20 to w-28 */}
+                {showPhoto && <div className={`w-28 h-36 ${photo.containerClass}`}>{pInfo.photoUrl && <img src={pInfo.photoUrl} style={photo.imgStyle}/>}{photo.overlay}</div>}
             </div>
         </header>
         <div className={`${contentPadding} pt-4 flex-1`}>
@@ -161,7 +163,8 @@ const DocumentPreview: React.FC<Props> = ({ type, resumeData, coverLetterData, f
                     <span>{rData.personalInfo.email} • {rData.personalInfo.phone}</span>
                 </div>
              </div>
-            {showPhoto && <div className={`w-24 h-32 ${photo.containerClass}`}>{pInfo.photoUrl && <img src={pInfo.photoUrl} style={photo.imgStyle}/>}{photo.overlay}</div>}
+            {/* Photo increased from w-24 to w-32 */}
+            {showPhoto && <div className={`w-32 h-40 ${photo.containerClass}`}>{pInfo.photoUrl && <img src={pInfo.photoUrl} style={photo.imgStyle}/>}{photo.overlay}</div>}
         </header>
          <ResumeSections titleStyle={{ borderBottom: '1px solid #e5e7eb', paddingBottom: '0.15rem', color: '#374151', textTransform: 'uppercase', letterSpacing: '0.1em' }} layout="standard" />
     </div>
@@ -180,7 +183,8 @@ const DocumentPreview: React.FC<Props> = ({ type, resumeData, coverLetterData, f
                     <span>{rData.personalInfo.email} • {rData.personalInfo.phone} • {rData.personalInfo.address}</span>
                  </div>
             </div>
-             {showPhoto && <div className={`w-20 h-20 flex-shrink-0 ${photo.containerClass}`}>{pInfo.photoUrl && <img src={pInfo.photoUrl} style={photo.imgStyle}/>}{photo.overlay}</div>}
+             {/* Photo increased from w-20 to w-28 */}
+             {showPhoto && <div className={`w-28 h-28 flex-shrink-0 ${photo.containerClass}`}>{pInfo.photoUrl && <img src={pInfo.photoUrl} style={photo.imgStyle}/>}{photo.overlay}</div>}
         </div>
         <div className="grid grid-cols-[1fr_3fr] gap-6">
              <div className="space-y-5">
@@ -202,7 +206,8 @@ const DocumentPreview: React.FC<Props> = ({ type, resumeData, coverLetterData, f
                     <h1 className="text-[2.2em] font-bold uppercase">{rData.personalInfo.fullName}</h1>
                     <p className="text-[1.1em] text-slate-300 font-light mt-0.5">{rData.personalInfo.jobTitle}</p>
                 </div>
-                 {showPhoto && <div className={`w-20 h-20 rounded-full border-4 border-slate-700 ${photo.containerClass}`}>{pInfo.photoUrl && <img src={pInfo.photoUrl} style={photo.imgStyle}/>}{photo.overlay}</div>}
+                 {/* Photo increased from w-20 to w-28 */}
+                 {showPhoto && <div className={`w-28 h-28 rounded-full border-4 border-slate-700 ${photo.containerClass}`}>{pInfo.photoUrl && <img src={pInfo.photoUrl} style={photo.imgStyle}/>}{photo.overlay}</div>}
             </header>
             <div className={`${contentPadding} bg-white flex-1 grid grid-cols-[2fr_1fr] gap-6`}>
                  <div className="border-r border-gray-100 pr-5"><ResumeSections layout="standard" exclude={['skills','languages']} titleStyle={{ color: 'var(--theme-color)', textTransform: 'uppercase', fontWeight: 'bold' }} /></div>
@@ -226,7 +231,8 @@ const DocumentPreview: React.FC<Props> = ({ type, resumeData, coverLetterData, f
       return (
           <div className={`h-full ${contentPadding} bg-white`}>
               <div className="flex gap-6 mb-6 break-inside-avoid">
-                   {showPhoto && <div className={`w-28 h-28 ${photo.containerClass} rounded-xl shadow-lg rotate-2`}>{pInfo.photoUrl && <img src={pInfo.photoUrl} style={photo.imgStyle}/>}{photo.overlay}</div>}
+                   {/* Photo increased from w-28 to w-36 */}
+                   {showPhoto && <div className={`w-36 h-36 ${photo.containerClass} rounded-xl shadow-lg rotate-2`}>{pInfo.photoUrl && <img src={pInfo.photoUrl} style={photo.imgStyle}/>}{photo.overlay}</div>}
                    <div className="flex-1 pt-1">
                        <h1 className="text-[2.8em] font-black leading-none" style={{ color: 'var(--theme-color)' }}>{rData.personalInfo.fullName}</h1>
                        <div className="h-1.5 w-16 bg-black mt-1.5 mb-1.5"></div>
@@ -268,7 +274,8 @@ const DocumentPreview: React.FC<Props> = ({ type, resumeData, coverLetterData, f
                        <span>{rData.personalInfo.email}</span>
                        <span>{rData.personalInfo.phone}</span>
                    </div>
-                   {showPhoto && <div className={`w-28 h-28 mx-auto mt-4 rounded-full border-4 border-white shadow-md ${photo.containerClass}`}>{pInfo.photoUrl && <img src={pInfo.photoUrl} style={photo.imgStyle}/>}{photo.overlay}</div>}
+                   {/* Photo increased from w-28 to w-36 */}
+                   {showPhoto && <div className={`w-36 h-36 mx-auto mt-4 rounded-full border-4 border-white shadow-md ${photo.containerClass}`}>{pInfo.photoUrl && <img src={pInfo.photoUrl} style={photo.imgStyle}/>}{photo.overlay}</div>}
                </header>
                <div className="w-full text-left">
                    <ResumeSections layout="centered-headers" titleStyle={{ textAlign: 'center', fontStyle: 'italic', borderBottom: '1px solid #ddd', paddingBottom: '0.25rem', marginBottom: '1rem', fontFamily: 'serif', fontSize: '1.1em' }} />
@@ -284,7 +291,8 @@ const DocumentPreview: React.FC<Props> = ({ type, resumeData, coverLetterData, f
           <div className="h-full flex">
                <aside className="w-[30%] bg-slate-900 text-white p-5 flex flex-col min-h-full print:bg-slate-900 print:text-white print-color-adjust-exact">
                    <div className="break-inside-avoid">
-                       {showPhoto && <div className={`w-28 h-28 mx-auto mb-5 rounded-xl border-2 border-slate-700 ${photo.containerClass}`}>{pInfo.photoUrl && <img src={pInfo.photoUrl} style={photo.imgStyle}/>}{photo.overlay}</div>}
+                       {/* Photo increased from w-28 to w-36 */}
+                       {showPhoto && <div className={`w-36 h-36 mx-auto mb-5 rounded-xl border-2 border-slate-700 ${photo.containerClass}`}>{pInfo.photoUrl && <img src={pInfo.photoUrl} style={photo.imgStyle}/>}{photo.overlay}</div>}
                        <h2 className="text-[1em] font-bold mb-5 text-center">{rData.personalInfo.fullName}</h2>
                        
                        <div className="space-y-1.5 text-[0.8em] text-slate-400 mb-6 font-mono">
@@ -328,7 +336,8 @@ const DocumentPreview: React.FC<Props> = ({ type, resumeData, coverLetterData, f
                            <span>{rData.personalInfo.email}</span>
                        </div>
                    </div>
-                   {showPhoto && <div className={`w-16 h-16 ${photo.containerClass}`}>{pInfo.photoUrl && <img src={pInfo.photoUrl} style={photo.imgStyle}/>}{photo.overlay}</div>}
+                   {/* Photo increased from w-16 to w-24 */}
+                   {showPhoto && <div className={`w-24 h-24 ${photo.containerClass}`}>{pInfo.photoUrl && <img src={pInfo.photoUrl} style={photo.imgStyle}/>}{photo.overlay}</div>}
               </header>
               <div className="grid grid-cols-2 gap-x-6 gap-y-3">
                   <div className="col-span-2"><ResumeSections layout="compact" include={['summary']} /></div>
@@ -348,7 +357,8 @@ const DocumentPreview: React.FC<Props> = ({ type, resumeData, coverLetterData, f
       return (
           <div className={`h-full ${contentPadding}`}>
                <header className="flex flex-col items-center mb-6 break-inside-avoid">
-                   {showPhoto && <div className={`w-28 h-28 rounded-full mb-3 shadow-lg ${photo.containerClass}`}>{pInfo.photoUrl && <img src={pInfo.photoUrl} style={photo.imgStyle}/>}{photo.overlay}</div>}
+                   {/* Photo increased from w-28 to w-36 */}
+                   {showPhoto && <div className={`w-36 h-36 rounded-full mb-3 shadow-lg ${photo.containerClass}`}>{pInfo.photoUrl && <img src={pInfo.photoUrl} style={photo.imgStyle}/>}{photo.overlay}</div>}
                    <h1 className="text-[2em] font-bold uppercase tracking-widest">{rData.personalInfo.fullName}</h1>
                    <p className="text-[1em] text-gray-500 font-medium mt-0.5">{rData.personalInfo.jobTitle}</p>
                    <div className="mt-3 flex gap-4 text-[0.85em] border-t border-b border-gray-100 py-1.5 px-6">
@@ -497,6 +507,13 @@ const DocumentPreview: React.FC<Props> = ({ type, resumeData, coverLetterData, f
          {/* CONTENT - Reduced line height to leading-6 (1.5rem) or leading-relaxed (1.625) instead of leading-7 (1.75) */}
          <div className={`text-gray-800 leading-relaxed text-justify whitespace-pre-line`}>
             {clData.content}
+            <div className="mt-8 mb-4 break-inside-avoid">
+                <p className="mb-4">Mit freundlichen Grüßen,</p>
+                {clData.senderInfo.signatureUrl ? (
+                    <img src={clData.senderInfo.signatureUrl} alt="Unterschrift" className="h-12 object-contain -ml-2 mb-1" />
+                ) : null}
+                <p>{clData.senderInfo.fullName}</p>
+            </div>
          </div>
 
          {/* FOOTER - Attachments */}

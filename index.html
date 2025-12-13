@@ -45,38 +45,39 @@
         display: flex;
         flex-direction: column;
         align-items: center;
-        padding-top: 30px; 
-        padding-bottom: 50px;
-        background-color: #52525b; /* Darker zinc background for contrast */
+        /* Remove top/bottom padding and gray background as requested */
+        padding-top: 0; 
+        padding-bottom: 0;
+        background-color: white; 
         min-height: 100%;
         overflow-y: auto;
       }
 
       /* 
          A4 Page Simulation 
-         Create a visual gap between pages using a gradient.
-         White content area -> Gray Gap -> White content area.
       */
       .A4-page {
         width: 210mm;
         min-height: 297mm;
-        /* No margin bottom needed here because the gradient simulates the gap */
         background-color: white;
-        box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.2), 0 4px 6px -2px rgba(0, 0, 0, 0.1);
+        /* Subtle shadow to distinguish paper from white background if needed, or remove for flat look */
+        box-shadow: 0 0 10px rgba(0,0,0,0.05);
         position: relative;
         box-sizing: border-box;
+        margin-bottom: 20px; /* Space between separate pages (e.g. Folder view) */
         
         /* 
            Visual Page Break / Gap Simulation (Editor Only) 
-           This creates a 10mm gray gap at the bottom of every 297mm block.
-           Content falling into this gray area is "overflowing".
+           Creates a clear visual separator every 297mm to simulate separate pages of equal size.
         */
-        background-image: linear-gradient(to bottom, white 0mm, white 287mm, #52525b 287mm, #52525b 297mm);
+        background-image: linear-gradient(to bottom, white 0mm, white 290mm, #f3f4f6 290mm, #f3f4f6 297mm);
         background-size: 100% 297mm; /* Repeat every A4 height */
         background-repeat: repeat-y;
-        
-        /* Ensure text doesn't stick to the very edge of the gap visually */
-        padding-bottom: 10mm; 
+      }
+      
+      /* Remove margin from last child to sit flush */
+      .document-viewer > .A4-page:last-child {
+          margin-bottom: 0;
       }
 
       /* PRINT / PDF CSS */

@@ -1,13 +1,70 @@
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { ResumeData, Experience, Education, Skill, Language, CoverLetterData, CustomSection, CustomItem } from '../types';
-import { Trash2, Plus, Sparkles, Wand2, Edit2, X, ArrowUp, ArrowDown, Upload, Image as ImageIcon, Briefcase, Move, Maximize2 } from 'lucide-react';
+import { Trash2, Plus, Sparkles, Wand2, Edit2, X, ArrowUp, ArrowDown, Upload, Image as ImageIcon, Briefcase, Move, Maximize2, PenTool, CheckCircle, AlertCircle } from 'lucide-react';
 import { generateProfessionalSummary, improveExperienceDescription, generateCoverLetter } from '../services/geminiService';
 
 interface ResumeEditorProps {
   data: ResumeData;
   onChange: (data: ResumeData) => void;
 }
+
+// --- NEW COMPONENT: Resume Quality Score ---
+const ResumeScore: React.FC<{ data: ResumeData }> = ({ data }) => {
+    const [score, setScore] = useState(0);
+    const [suggestions, setSuggestions] = useState<string[]>([]);
+
+    useEffect(() => {
+        let s = 0;
+        const suggs = [];
+        
+        // Basic Info
+        if (data.personalInfo.fullName) s += 10; else suggs.push("Name fehlt");
+        if (data.personalInfo.email) s += 10; else suggs.push("E-Mail fehlt");
+        if (data.personalInfo.phone) s += 10; else suggs.push("Telefon fehlt");
+        if (data.personalInfo.photoUrl) s += 5; else suggs.push("Foto wird empfohlen");
+        
+        // Content
+        if (data.summary && data.summary.length > 50) s += 15; else suggs.push("Kurzprofil hinzufügen");
+        if (data.experience.length > 0) s += 20; else suggs.push("Berufserfahrung fehlt");
+        if (data.experience.some(e => e.description.length > 20)) s += 10; else suggs.push("Erfahrungen detaillierter beschreiben");
+        if (data.education.length > 0) s += 10; else suggs.push("Ausbildung fehlt");
+        if (data.skills.length >= 3) s += 10; else suggs.push("Mehr Skills angeben (min. 3)");
+
+        setScore(Math.min(100, s));
+        setSuggestions(suggs);
+    }, [data]);
+
+    const getColor = () => {
+        if (score < 50) return 'text-red-500 border-red-500';
+        if (score < 80) return 'text-orange-500 border-orange-500';
+        return 'text-green-500 border-green-500';
+    };
+
+    return (
+        <div className="bg-white p-4 rounded-xl border border-gray-200 shadow-sm mb-6 flex items-start gap-4">
+            <div className={`relative w-16 h-16 rounded-full border-4 flex items-center justify-center font-bold text-lg ${getColor()}`}>
+                {score}%
+            </div>
+            <div className="flex-1">
+                <h3 className="font-bold text-gray-800">CV Optimierungs-Check</h3>
+                {suggestions.length === 0 ? (
+                    <p className="text-sm text-green-600 flex items-center gap-1"><CheckCircle size={14}/> Perfekt! Alle wichtigen Bereiche sind ausgefüllt.</p>
+                ) : (
+                    <div className="mt-1">
+                        <p className="text-xs text-gray-500 mb-1">Empfehlungen:</p>
+                        <div className="flex flex-wrap gap-1">
+                            {suggestions.slice(0, 3).map((s, i) => (
+                                <span key={i} className="text-[10px] bg-red-50 text-red-600 px-2 py-0.5 rounded-full border border-red-100 flex items-center gap-1"><AlertCircle size={10}/> {s}</span>
+                            ))}
+                            {suggestions.length > 3 && <span className="text-[10px] text-gray-400">+{suggestions.length - 3} weitere</span>}
+                        </div>
+                    </div>
+                )}
+            </div>
+        </div>
+    );
+};
 
 export const ResumeEditor: React.FC<ResumeEditorProps> = ({ data, onChange }) => {
   const [activeSection, setActiveSection] = useState<string>('personal');
@@ -121,6 +178,9 @@ export const ResumeEditor: React.FC<ResumeEditorProps> = ({ data, onChange }) =>
 
   return (
     <div className="space-y-6 pb-20">
+      {/* Resume Score Widget */}
+      <ResumeScore data={data} />
+
       {/* Document Title Edit */}
       <div className="mb-4">
         <label className="block text-xs font-medium text-gray-400 mb-1 uppercase tracking-wide">Dokumentenname</label>
@@ -263,6 +323,21 @@ export const CoverLetterEditor: React.FC<CoverLetterEditorProps> = ({ data, resu
   const update = (field: keyof CoverLetterData, value: string) => {
     onChange({ ...data, [field]: value });
   };
+  
+  const updateSenderInfo = (field: string, value: any) => {
+    onChange({ ...data, senderInfo: { ...data.senderInfo, [field]: value } });
+  }
+
+  const handleSignatureUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+      const file = e.target.files?.[0];
+      if (file) {
+          const reader = new FileReader();
+          reader.onloadend = () => {
+              updateSenderInfo('signatureUrl', reader.result as string);
+          };
+          reader.readAsDataURL(file);
+      }
+  };
 
   const handleAIGenerate = async () => {
     setLoading(true);
@@ -301,6 +376,27 @@ export const CoverLetterEditor: React.FC<CoverLetterEditorProps> = ({ data, resu
       <div>
         <label className="block text-sm font-medium text-gray-700 mb-1">Inhalt (Inkl. Anrede & Gruß)</label>
         <textarea className="w-full h-96 p-4 border border-gray-300 rounded-lg focus:ring-2 focus:ring-brand-500 focus:border-transparent font-serif leading-relaxed" value={data.content} onChange={(e) => update('content', e.target.value)} placeholder="Sehr geehrte..." />
+      </div>
+      
+      {/* Signature Section */}
+      <div className="bg-white p-4 rounded-xl border border-gray-200 mt-6">
+          <div className="flex justify-between items-center mb-4">
+             <label className="block text-sm font-bold text-gray-700 flex items-center gap-2"><PenTool size={16}/> Digitale Unterschrift</label>
+             {data.senderInfo.signatureUrl && <button onClick={() => updateSenderInfo('signatureUrl', undefined)} className="text-xs text-red-500 hover:underline">Unterschrift entfernen</button>}
+          </div>
+          
+          {data.senderInfo.signatureUrl ? (
+              <div className="p-4 bg-gray-50 border border-gray-200 rounded-lg flex justify-center">
+                  <img src={data.senderInfo.signatureUrl} alt="Signature" className="h-16 object-contain mix-blend-multiply" />
+              </div>
+          ) : (
+             <div className="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center hover:bg-gray-50 transition cursor-pointer relative">
+                 <input type="file" accept="image/*" onChange={handleSignatureUpload} className="absolute inset-0 opacity-0 cursor-pointer" />
+                 <Upload className="mx-auto text-gray-400 mb-2" size={24}/>
+                 <p className="text-sm text-gray-500 font-medium">Bild der Unterschrift hochladen</p>
+                 <p className="text-xs text-gray-400 mt-1">Transparenter Hintergrund empfohlen (PNG)</p>
+             </div>
+          )}
       </div>
     </div>
   );

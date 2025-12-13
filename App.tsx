@@ -166,7 +166,16 @@ const App: React.FC = () => {
             <div className="flex items-center gap-2 min-w-fit"><ZoomIn size={16} className="text-gray-400"/><select value={design.size} onChange={(e) => setDesign({...design, size: e.target.value as any})} className="bg-transparent text-sm font-medium text-gray-700 focus:outline-none cursor-pointer"><option value="xs">XS</option><option value="small">S</option><option value="medium">M</option><option value="large">L</option><option value="xl">XL</option></select></div>
             <div className="h-6 w-px bg-gray-300 flex-shrink-0"></div>
             <div className="flex items-center gap-1 min-w-fit"><button onClick={() => setDesign({...design, photoShape: 'square'})} className={`p-1 rounded ${design.photoShape === 'square' ? 'bg-gray-200' : 'text-gray-400'}`}><Square size={14}/></button><button onClick={() => setDesign({...design, photoShape: 'circle'})} className={`p-1 rounded ${design.photoShape === 'circle' ? 'bg-gray-200' : 'text-gray-400'}`}><Circle size={14}/></button></div>
-            <div className="flex items-center gap-1 min-w-fit ml-2">{accentColors.map(c => (<button key={c} onClick={() => setDesign({...design, color: c})} className={`w-4 h-4 rounded-full border border-gray-200 ${design.color === c ? 'ring-2 ring-offset-1 ring-gray-400' : ''}`} style={{ backgroundColor: c }} />))}</div>
+            
+            {/* COLORS + CUSTOM PICKER */}
+            <div className="flex items-center gap-1 min-w-fit ml-2">
+                {accentColors.map(c => (<button key={c} onClick={() => setDesign({...design, color: c})} className={`w-4 h-4 rounded-full border border-gray-200 ${design.color === c ? 'ring-2 ring-offset-1 ring-gray-400' : ''}`} style={{ backgroundColor: c }} />))}
+                <label className="w-5 h-5 ml-1 rounded-full border border-gray-300 bg-white flex items-center justify-center cursor-pointer hover:bg-gray-100 overflow-hidden relative">
+                    <Palette size={12} className="text-gray-500 absolute pointer-events-none" />
+                    <input type="color" className="opacity-0 w-full h-full cursor-pointer" value={design.color} onChange={(e) => setDesign({...design, color: e.target.value})} />
+                </label>
+            </div>
+
             <div className="flex items-center gap-2 ml-auto min-w-fit">
                 <button onClick={() => setIsPreviewFull(true)} className="p-2 text-gray-500 hover:text-brand-600" title="Vorschau"><Eye size={20}/></button>
                 <button 

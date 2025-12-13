@@ -25,6 +25,7 @@ export interface PersonalInfo {
   photoPosX?: number; // 0-100%
   photoPosY?: number; // 0-100%
   photoScale?: number; // 1-2
+  signatureUrl?: string; // New: For Cover Letter
 }
 
 export interface Experience {
