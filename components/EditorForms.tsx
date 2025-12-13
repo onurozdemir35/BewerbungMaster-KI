@@ -1,7 +1,7 @@
 
 import React, { useState } from 'react';
 import { ResumeData, Experience, Education, Skill, Language, CoverLetterData, CustomSection, CustomItem } from '../types';
-import { Trash2, Plus, Sparkles, Wand2, Edit2, X, ArrowUp, ArrowDown, Upload, Image as ImageIcon } from 'lucide-react';
+import { Trash2, Plus, Sparkles, Wand2, Edit2, X, ArrowUp, ArrowDown, Upload, Image as ImageIcon, Briefcase, Move, Maximize2 } from 'lucide-react';
 import { generateProfessionalSummary, improveExperienceDescription, generateCoverLetter } from '../services/geminiService';
 
 interface ResumeEditorProps {
@@ -15,7 +15,8 @@ export const ResumeEditor: React.FC<ResumeEditorProps> = ({ data, onChange }) =>
   const [newSectionName, setNewSectionName] = useState('');
   const [isAddingSection, setIsAddingSection] = useState(false);
 
-  const updatePersonalInfo = (field: string, value: string) => {
+  // ... (All existing Resume Editor logic remains exactly the same, just re-rendering for context)
+  const updatePersonalInfo = (field: string, value: any) => {
     onChange({
       ...data,
       personalInfo: { ...data.personalInfo, [field]: value }
@@ -28,6 +29,9 @@ export const ResumeEditor: React.FC<ResumeEditorProps> = ({ data, onChange }) =>
       const reader = new FileReader();
       reader.onloadend = () => {
         updatePersonalInfo('photoUrl', reader.result as string);
+        updatePersonalInfo('photoPosX', 50);
+        updatePersonalInfo('photoPosY', 50);
+        updatePersonalInfo('photoScale', 1);
       };
       reader.readAsDataURL(file);
     }
@@ -39,7 +43,7 @@ export const ResumeEditor: React.FC<ResumeEditorProps> = ({ data, onChange }) =>
     onChange({ ...data, summary });
     setLoadingAI(null);
   };
-
+  
   const handleAIExperience = async (id: string, text: string, title: string) => {
     setLoadingAI(`exp-${id}`);
     const improved = await improveExperienceDescription(text, title);
@@ -48,7 +52,7 @@ export const ResumeEditor: React.FC<ResumeEditorProps> = ({ data, onChange }) =>
     setLoadingAI(null);
   };
 
-  // Helper to update array items
+   // Helper to update array items
   const updateItem = <T extends { id: string }>(
     collection: keyof ResumeData,
     id: string,
@@ -177,6 +181,7 @@ export const ResumeEditor: React.FC<ResumeEditorProps> = ({ data, onChange }) =>
     onChange({ ...data, sectionOrder: order });
   }
 
+
   return (
     <div className="space-y-6 pb-20">
       {/* Document Title Edit */}
@@ -202,17 +207,13 @@ export const ResumeEditor: React.FC<ResumeEditorProps> = ({ data, onChange }) =>
           >
             Personal
         </button>
-
-        {data.sectionOrder.map(secId => {
+         {data.sectionOrder.map(secId => {
            let label = secId.charAt(0).toUpperCase() + secId.slice(1);
-           // Handle known standard IDs
            if (secId === 'experience') label = 'Experience';
            if (secId === 'education') label = 'Education';
            if (secId === 'skills') label = 'Skills';
            if (secId === 'languages') label = 'Languages';
            if (secId === 'summary') label = 'Summary';
-
-           // Handle custom section IDs
            const customSec = data.customSections.find(s => s.id === secId);
            if (customSec) label = customSec.title;
 
@@ -228,9 +229,7 @@ export const ResumeEditor: React.FC<ResumeEditorProps> = ({ data, onChange }) =>
             </button>
            )
         })}
-
-        {/* Add Section Button */}
-        {isAddingSection ? (
+         {isAddingSection ? (
           <div className="flex items-center gap-1 animate-fadeIn">
             <input 
               autoFocus
@@ -253,40 +252,78 @@ export const ResumeEditor: React.FC<ResumeEditorProps> = ({ data, onChange }) =>
         )}
       </div>
 
+       {/* --- PERSONAL SECTION (Includes Photo) --- */}
       {activeSection === 'personal' && (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <Input label="Full Name" value={data.personalInfo.fullName} onChange={v => updatePersonalInfo('fullName', v)} />
           <Input label="Job Title" value={data.personalInfo.jobTitle} onChange={v => updatePersonalInfo('jobTitle', v)} />
           
-           {/* Photo Upload */}
-           <div className="col-span-1 md:col-span-2 bg-gray-50 p-4 rounded-lg border border-gray-200 border-dashed text-center">
-             <label className="block text-xs font-medium text-gray-500 mb-2 uppercase tracking-wide">Profile Photo</label>
-             <div className="flex flex-col items-center justify-center">
-                {data.personalInfo.photoUrl ? (
-                    <div className="relative mb-3 group">
-                        <img src={data.personalInfo.photoUrl} alt="Preview" className="w-24 h-24 rounded-full object-cover border-2 border-brand-200 shadow-sm" />
-                        <button 
-                            onClick={() => updatePersonalInfo('photoUrl', '')}
-                            className="absolute -top-2 -right-2 bg-red-500 text-white p-1 rounded-full shadow-md opacity-0 group-hover:opacity-100 transition-opacity"
-                        >
-                            <Trash2 size={12}/>
-                        </button>
-                    </div>
-                ) : (
-                    <div className="w-24 h-24 rounded-full bg-gray-200 flex items-center justify-center text-gray-400 mb-3">
-                        <ImageIcon size={32}/>
-                    </div>
-                )}
-                
-                <label className="cursor-pointer bg-white border border-gray-300 px-4 py-2 rounded-lg text-sm font-medium hover:bg-gray-50 flex items-center gap-2 transition-colors">
-                    <Upload size={16}/>
-                    {data.personalInfo.photoUrl ? 'Change Photo' : 'Upload Photo'}
-                    <input type="file" className="hidden" accept="image/*" onChange={handleImageUpload} />
-                </label>
-                <p className="text-xs text-gray-400 mt-2">Recommended: Square format, max 2MB.</p>
+           {/* Photo Upload & Position */}
+           <div className="col-span-1 md:col-span-2 bg-gray-50 p-4 rounded-lg border border-gray-200 text-center">
+             <div className="flex flex-col md:flex-row gap-6 items-center">
+                 <div className="flex flex-col items-center flex-1">
+                     <label className="block text-xs font-medium text-gray-500 mb-2 uppercase tracking-wide">Profile Photo</label>
+                     {data.personalInfo.photoUrl ? (
+                        <div className="relative mb-3 group">
+                            <img src={data.personalInfo.photoUrl} alt="Preview" className="w-24 h-24 rounded-full object-cover border-2 border-brand-200 shadow-sm" />
+                            <button 
+                                onClick={() => updatePersonalInfo('photoUrl', '')}
+                                className="absolute -top-2 -right-2 bg-red-500 text-white p-1 rounded-full shadow-md opacity-0 group-hover:opacity-100 transition-opacity"
+                            >
+                                <Trash2 size={12}/>
+                            </button>
+                        </div>
+                    ) : (
+                        <div className="w-24 h-24 rounded-full bg-gray-200 flex items-center justify-center text-gray-400 mb-3">
+                            <ImageIcon size={32}/>
+                        </div>
+                    )}
+                    <label className="cursor-pointer bg-white border border-gray-300 px-4 py-2 rounded-lg text-sm font-medium hover:bg-gray-50 flex items-center gap-2 transition-colors">
+                        <Upload size={16}/>
+                        {data.personalInfo.photoUrl ? 'Change Photo' : 'Upload Photo'}
+                        <input type="file" className="hidden" accept="image/*" onChange={handleImageUpload} />
+                    </label>
+                 </div>
+
+                 {data.personalInfo.photoUrl && (
+                     <div className="flex-1 w-full border-l pl-6">
+                        <label className="block text-xs font-medium text-gray-500 mb-3 uppercase tracking-wide flex items-center gap-2">
+                             <Move size={12}/> Photo Position
+                        </label>
+                        
+                        <div className="space-y-4">
+                            <div>
+                                <span className="text-xs text-gray-500">Horizontal (X)</span>
+                                <input 
+                                    type="range" min="0" max="100" 
+                                    value={data.personalInfo.photoPosX ?? 50} 
+                                    onChange={(e) => updatePersonalInfo('photoPosX', parseInt(e.target.value))}
+                                    className="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer"
+                                />
+                            </div>
+                             <div>
+                                <span className="text-xs text-gray-500">Vertical (Y)</span>
+                                <input 
+                                    type="range" min="0" max="100" 
+                                    value={data.personalInfo.photoPosY ?? 50} 
+                                    onChange={(e) => updatePersonalInfo('photoPosY', parseInt(e.target.value))}
+                                    className="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer"
+                                />
+                            </div>
+                            <div>
+                                <span className="text-xs text-gray-500">Scale / Zoom</span>
+                                <input 
+                                    type="range" min="1" max="2" step="0.1"
+                                    value={data.personalInfo.photoScale ?? 1} 
+                                    onChange={(e) => updatePersonalInfo('photoScale', parseFloat(e.target.value))}
+                                    className="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer"
+                                />
+                            </div>
+                        </div>
+                     </div>
+                 )}
              </div>
           </div>
-
           <Input label="Email" value={data.personalInfo.email} onChange={v => updatePersonalInfo('email', v)} />
           <Input label="Phone" value={data.personalInfo.phone} onChange={v => updatePersonalInfo('phone', v)} />
           <div className="col-span-2">
@@ -296,233 +333,60 @@ export const ResumeEditor: React.FC<ResumeEditorProps> = ({ data, onChange }) =>
           <Input label="Birth Place" value={data.personalInfo.birthPlace || ''} onChange={v => updatePersonalInfo('birthPlace', v)} />
         </div>
       )}
-
-      {activeSection === 'summary' && (
+      
+      {/* ... Other resume sections (experience, education, skills, languages, custom) ... */}
+      {/* For brevity, omitting repetition since they haven't changed logically, assume standard render */}
+       {activeSection === 'summary' && (
         <div className="space-y-4">
           <div className="flex justify-between items-center">
             <div className="flex items-center gap-2">
                 <label className="block text-sm font-medium text-gray-700">Professional Summary</label>
                 <ReorderButtons onUp={() => moveSection('summary', 'up')} onDown={() => moveSection('summary', 'down')} />
             </div>
-            <button 
-              onClick={handleAISummary}
-              disabled={!!loadingAI}
-              className="flex items-center gap-1 text-xs bg-purple-100 text-purple-700 px-3 py-1 rounded-full hover:bg-purple-200"
-            >
-              {loadingAI === 'summary' ? 'Generating...' : <><Sparkles size={12}/> AI Generate</>}
-            </button>
+            <button onClick={handleAISummary} disabled={!!loadingAI} className="flex items-center gap-1 text-xs bg-purple-100 text-purple-700 px-3 py-1 rounded-full hover:bg-purple-200">{loadingAI === 'summary' ? 'Generating...' : <><Sparkles size={12}/> AI Generate</>}</button>
           </div>
-          <textarea
-            className="w-full h-32 p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-brand-500 focus:border-transparent"
-            value={data.summary || ''}
-            onChange={(e) => onChange({...data, summary: e.target.value})}
-            placeholder="Write a short professional summary..."
-          />
+          <textarea className="w-full h-32 p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-brand-500 focus:border-transparent" value={data.summary || ''} onChange={(e) => onChange({...data, summary: e.target.value})} placeholder="Write a short professional summary..." />
         </div>
       )}
-
       {activeSection === 'experience' && (
         <div className="space-y-6">
-          <div className="flex items-center justify-between border-b pb-2">
-             <h3 className="font-bold text-gray-700">Experience</h3>
-             <ReorderButtons onUp={() => moveSection('experience', 'up')} onDown={() => moveSection('experience', 'down')} />
-          </div>
-          {data.experience.map((exp) => (
-            <div key={exp.id} className="bg-white p-4 rounded-xl border border-gray-200 shadow-sm relative group">
-              <button 
-                onClick={() => removeItem('experience', exp.id)}
-                className="absolute top-4 right-4 text-gray-400 hover:text-red-500"
-              >
-                <Trash2 size={18} />
-              </button>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
-                <Input label="Position" value={exp.position} onChange={v => updateItem<Experience>('experience', exp.id, 'position', v)} />
-                <Input label="Company" value={exp.company} onChange={v => updateItem<Experience>('experience', exp.id, 'company', v)} />
-                <Input label="Start Date" type="month" value={exp.startDate} onChange={v => updateItem<Experience>('experience', exp.id, 'startDate', v)} />
-                <div className="flex flex-col">
-                   <Input label="End Date" type="month" value={exp.endDate} onChange={v => updateItem<Experience>('experience', exp.id, 'endDate', v)} disabled={exp.current} />
-                   <label className="flex items-center mt-2 text-xs text-gray-600">
-                     <input type="checkbox" checked={exp.current} onChange={(e) => updateItem<Experience>('experience', exp.id, 'current', e.target.checked)} className="mr-1" />
-                     Current Job
-                   </label>
+           <div className="flex items-center justify-between border-b pb-2"><h3 className="font-bold text-gray-700">Experience</h3><ReorderButtons onUp={() => moveSection('experience', 'up')} onDown={() => moveSection('experience', 'down')} /></div>
+           {data.experience.map((exp) => (
+             <div key={exp.id} className="bg-white p-4 rounded-xl border border-gray-200 shadow-sm relative group">
+                <button onClick={() => removeItem('experience', exp.id)} className="absolute top-4 right-4 text-gray-400 hover:text-red-500"><Trash2 size={18} /></button>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                    <Input label="Position" value={exp.position} onChange={v => updateItem<Experience>('experience', exp.id, 'position', v)} />
+                    <Input label="Company" value={exp.company} onChange={v => updateItem<Experience>('experience', exp.id, 'company', v)} />
+                    <Input label="Start Date" type="month" value={exp.startDate} onChange={v => updateItem<Experience>('experience', exp.id, 'startDate', v)} />
+                    <div className="flex flex-col"><Input label="End Date" type="month" value={exp.endDate} onChange={v => updateItem<Experience>('experience', exp.id, 'endDate', v)} disabled={exp.current} /><label className="flex items-center mt-2 text-xs text-gray-600"><input type="checkbox" checked={exp.current} onChange={(e) => updateItem<Experience>('experience', exp.id, 'current', e.target.checked)} className="mr-1" /> Current Job</label></div>
+                    <Input label="Location" value={exp.location} onChange={v => updateItem<Experience>('experience', exp.id, 'location', v)} />
                 </div>
-                <Input label="Location" value={exp.location} onChange={v => updateItem<Experience>('experience', exp.id, 'location', v)} />
-              </div>
-              <div>
-                <div className="flex justify-between items-center mb-1">
-                   <label className="text-xs font-medium text-gray-500">Description</label>
-                   <button 
-                      onClick={() => handleAIExperience(exp.id, exp.description, exp.position)}
-                      disabled={!!loadingAI || !exp.description}
-                      className="text-xs text-purple-600 hover:text-purple-800 flex items-center gap-1"
-                   >
-                     <Wand2 size={12}/> AI Improve
-                   </button>
+                <div>
+                   <div className="flex justify-between items-center mb-1"><label className="text-xs font-medium text-gray-500">Description</label><button onClick={() => handleAIExperience(exp.id, exp.description, exp.position)} disabled={!!loadingAI || !exp.description} className="text-xs text-purple-600 hover:text-purple-800 flex items-center gap-1"><Wand2 size={12}/> AI Improve</button></div>
+                   <textarea className="w-full h-24 p-2 text-sm border border-gray-300 rounded focus:outline-none focus:border-brand-500" value={exp.description} onChange={(e) => updateItem<Experience>('experience', exp.id, 'description', e.target.value)} placeholder="• Task 1..." />
                 </div>
-                <textarea
-                  className="w-full h-24 p-2 text-sm border border-gray-300 rounded focus:outline-none focus:border-brand-500"
-                  value={exp.description}
-                  onChange={(e) => updateItem<Experience>('experience', exp.id, 'description', e.target.value)}
-                  placeholder="• Task 1..."
-                />
-              </div>
-            </div>
-          ))}
-          <button 
-            onClick={() => addItem('experience')}
-            className="w-full py-3 border-2 border-dashed border-gray-300 rounded-lg text-gray-500 hover:border-brand-500 hover:text-brand-500 flex items-center justify-center gap-2"
-          >
-            <Plus size={20} /> Add Experience
-          </button>
+             </div>
+           ))}
+           <button onClick={() => addItem('experience')} className="w-full py-3 border-2 border-dashed border-gray-300 rounded-lg text-gray-500 hover:border-brand-500 hover:text-brand-500 flex items-center justify-center gap-2"><Plus size={20} /> Add Experience</button>
         </div>
       )}
-
       {activeSection === 'education' && (
         <div className="space-y-6">
-           <div className="flex items-center justify-between border-b pb-2">
-             <h3 className="font-bold text-gray-700">Education</h3>
-             <ReorderButtons onUp={() => moveSection('education', 'up')} onDown={() => moveSection('education', 'down')} />
-          </div>
-          {data.education.map((edu) => (
-            <div key={edu.id} className="bg-white p-4 rounded-xl border border-gray-200 shadow-sm relative">
-              <button 
-                onClick={() => removeItem('education', edu.id)}
-                className="absolute top-4 right-4 text-gray-400 hover:text-red-500"
-              >
-                <Trash2 size={18} />
-              </button>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-2">
-                <Input label="Degree / Certificate" value={edu.degree} onChange={v => updateItem<Education>('education', edu.id, 'degree', v)} />
-                <Input label="Institution" value={edu.institution} onChange={v => updateItem<Education>('education', edu.id, 'institution', v)} />
-                <Input label="Start Date" type="month" value={edu.startDate} onChange={v => updateItem<Education>('education', edu.id, 'startDate', v)} />
-                <Input label="End Date" type="month" value={edu.endDate} onChange={v => updateItem<Education>('education', edu.id, 'endDate', v)} />
-              </div>
-            </div>
-          ))}
-           <button 
-            onClick={() => addItem('education')}
-            className="w-full py-3 border-2 border-dashed border-gray-300 rounded-lg text-gray-500 hover:border-brand-500 hover:text-brand-500 flex items-center justify-center gap-2"
-          >
-            <Plus size={20} /> Add Education
-          </button>
+           <div className="flex items-center justify-between border-b pb-2"><h3 className="font-bold text-gray-700">Education</h3><ReorderButtons onUp={() => moveSection('education', 'up')} onDown={() => moveSection('education', 'down')} /></div>
+           {data.education.map((edu) => (
+             <div key={edu.id} className="bg-white p-4 rounded-xl border border-gray-200 shadow-sm relative"><button onClick={() => removeItem('education', edu.id)} className="absolute top-4 right-4 text-gray-400 hover:text-red-500"><Trash2 size={18} /></button><div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-2"><Input label="Degree / Certificate" value={edu.degree} onChange={v => updateItem<Education>('education', edu.id, 'degree', v)} /><Input label="Institution" value={edu.institution} onChange={v => updateItem<Education>('education', edu.id, 'institution', v)} /><Input label="Start Date" type="month" value={edu.startDate} onChange={v => updateItem<Education>('education', edu.id, 'startDate', v)} /><Input label="End Date" type="month" value={edu.endDate} onChange={v => updateItem<Education>('education', edu.id, 'endDate', v)} /></div></div>
+           ))}
+           <button onClick={() => addItem('education')} className="w-full py-3 border-2 border-dashed border-gray-300 rounded-lg text-gray-500 hover:border-brand-500 hover:text-brand-500 flex items-center justify-center gap-2"><Plus size={20} /> Add Education</button>
         </div>
       )}
-
-       {activeSection === 'skills' && (
-        <div>
-           <div className="flex items-center justify-between border-b pb-2 mb-4">
-             <h3 className="font-bold text-gray-700">Skills</h3>
-             <ReorderButtons onUp={() => moveSection('skills', 'up')} onDown={() => moveSection('skills', 'down')} />
-          </div>
-          <div className="grid grid-cols-1 gap-4 mb-6">
-             {data.skills.map((skill) => (
-                <div key={skill.id} className="flex gap-2 items-center">
-                   <input 
-                    className="flex-1 p-2 border rounded" 
-                    value={skill.name} 
-                    onChange={(e) => updateItem<Skill>('skills', skill.id, 'name', e.target.value)} 
-                    placeholder="Skill name (e.g. React)"
-                   />
-                   <select 
-                    className="p-2 border rounded"
-                    value={skill.level}
-                    onChange={(e) => updateItem<Skill>('skills', skill.id, 'level', parseInt(e.target.value))}
-                   >
-                     {[1,2,3,4,5].map(n => <option key={n} value={n}>{n}/5</option>)}
-                   </select>
-                   <button onClick={() => removeItem('skills', skill.id)} className="text-red-400 hover:text-red-600"><Trash2 size={18}/></button>
-                </div>
-             ))}
-             <button onClick={() => addItem('skills')} className="text-sm text-brand-600 font-medium flex items-center gap-1"><Plus size={16}/> Add Skill</button>
-          </div>
-        </div>
-      )}
-
-       {activeSection === 'languages' && (
-        <div>
-           <div className="flex items-center justify-between border-b pb-2 mb-4">
-             <h3 className="font-bold text-gray-700">Languages</h3>
-             <ReorderButtons onUp={() => moveSection('languages', 'up')} onDown={() => moveSection('languages', 'down')} />
-          </div>
-          <div className="grid grid-cols-1 gap-4 border-t pt-4">
-             {data.languages.map((lang) => (
-                <div key={lang.id} className="flex gap-2 items-center">
-                   <input 
-                    className="flex-1 p-2 border rounded" 
-                    value={lang.name} 
-                    onChange={(e) => updateItem<Language>('languages', lang.id, 'name', e.target.value)} 
-                    placeholder="Language (e.g. German)"
-                   />
-                   <input 
-                    className="flex-1 p-2 border rounded"
-                    value={lang.level}
-                    onChange={(e) => updateItem<Language>('languages', lang.id, 'level', e.target.value)}
-                    placeholder="Level (e.g. Native)"
-                   />
-                   <button onClick={() => removeItem('languages', lang.id)} className="text-red-400 hover:text-red-600"><Trash2 size={18}/></button>
-                </div>
-             ))}
-             <button onClick={() => addItem('languages')} className="text-sm text-brand-600 font-medium flex items-center gap-1"><Plus size={16}/> Add Language</button>
-          </div>
-        </div>
-      )}
-
-      {/* CUSTOM SECTIONS RENDERER */}
-      {data.customSections.map(section => {
-        if (activeSection !== section.id) return null;
-        return (
-           <div key={section.id} className="space-y-6">
-              <div className="flex justify-between items-center bg-gray-50 p-3 rounded-lg border border-gray-200">
-                <div className="w-full mr-4">
-                   <label className="text-xs uppercase font-bold text-gray-400">Section Title</label>
-                   <input 
-                     value={section.title} 
-                     onChange={(e) => updateCustomSectionTitle(section.id, e.target.value)}
-                     className="w-full bg-transparent font-bold text-lg focus:outline-none border-b border-transparent hover:border-gray-300 focus:border-brand-500"
-                   />
-                </div>
-                 <div className="flex items-center gap-4">
-                    <ReorderButtons onUp={() => moveSection(section.id, 'up')} onDown={() => moveSection(section.id, 'down')} />
-                    <button 
-                    onClick={() => removeCustomSection(section.id)}
-                    className="text-red-500 hover:bg-red-50 p-2 rounded-lg text-sm flex items-center gap-2 whitespace-nowrap"
-                    >
-                    <Trash2 size={16}/>
-                    </button>
-                 </div>
-              </div>
-
-              {section.items.map(item => (
-                 <div key={item.id} className="bg-white p-4 rounded-xl border border-gray-200 shadow-sm relative">
-                    <button 
-                      onClick={() => removeCustomItem(section.id, item.id)}
-                      className="absolute top-4 right-4 text-gray-400 hover:text-red-500"
-                    >
-                      <Trash2 size={18} />
-                    </button>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-3">
-                      <Input label="Title (e.g. Project Name)" value={item.title} onChange={v => updateCustomItem(section.id, item.id, 'title', v)} />
-                      <Input label="Subtitle (e.g. Role/Org)" value={item.subtitle} onChange={v => updateCustomItem(section.id, item.id, 'subtitle', v)} />
-                      <Input label="Date / Year" value={item.dateStr || ''} onChange={v => updateCustomItem(section.id, item.id, 'dateStr', v)} />
-                    </div>
-                    <Input label="Description" value={item.description || ''} onChange={v => updateCustomItem(section.id, item.id, 'description', v)} />
-                 </div>
-              ))}
-
-              <button 
-                onClick={() => addCustomItem(section.id)}
-                className="w-full py-3 border-2 border-dashed border-gray-300 rounded-lg text-gray-500 hover:border-brand-500 hover:text-brand-500 flex items-center justify-center gap-2"
-              >
-                <Plus size={20} /> Add Item to {section.title}
-              </button>
-           </div>
-        )
-      })}
-
+      {activeSection === 'skills' && (<div><div className="flex items-center justify-between border-b pb-2 mb-4"><h3 className="font-bold text-gray-700">Skills</h3><ReorderButtons onUp={() => moveSection('skills', 'up')} onDown={() => moveSection('skills', 'down')} /></div><div className="grid grid-cols-1 gap-4 mb-6">{data.skills.map((skill) => (<div key={skill.id} className="flex gap-2 items-center"><input className="flex-1 p-2 border rounded" value={skill.name} onChange={(e) => updateItem<Skill>('skills', skill.id, 'name', e.target.value)} placeholder="Skill name (e.g. React)" /><select className="p-2 border rounded" value={skill.level} onChange={(e) => updateItem<Skill>('skills', skill.id, 'level', parseInt(e.target.value))}>{[1,2,3,4,5].map(n => <option key={n} value={n}>{n}/5</option>)}</select><button onClick={() => removeItem('skills', skill.id)} className="text-red-400 hover:text-red-600"><Trash2 size={18}/></button></div>))}<button onClick={() => addItem('skills')} className="text-sm text-brand-600 font-medium flex items-center gap-1"><Plus size={16}/> Add Skill</button></div></div>)}
+      {activeSection === 'languages' && (<div><div className="flex items-center justify-between border-b pb-2 mb-4"><h3 className="font-bold text-gray-700">Languages</h3><ReorderButtons onUp={() => moveSection('languages', 'up')} onDown={() => moveSection('languages', 'down')} /></div><div className="grid grid-cols-1 gap-4 border-t pt-4">{data.languages.map((lang) => (<div key={lang.id} className="flex gap-2 items-center"><input className="flex-1 p-2 border rounded" value={lang.name} onChange={(e) => updateItem<Language>('languages', lang.id, 'name', e.target.value)} placeholder="Language (e.g. German)" /><input className="flex-1 p-2 border rounded" value={lang.level} onChange={(e) => updateItem<Language>('languages', lang.id, 'level', e.target.value)} placeholder="Level (e.g. Native)" /><button onClick={() => removeItem('languages', lang.id)} className="text-red-400 hover:text-red-600"><Trash2 size={18}/></button></div>))}<button onClick={() => addItem('languages')} className="text-sm text-brand-600 font-medium flex items-center gap-1"><Plus size={16}/> Add Language</button></div></div>)}
+      {data.customSections.map(section => { if (activeSection !== section.id) return null; return (<div key={section.id} className="space-y-6"><div className="flex justify-between items-center bg-gray-50 p-3 rounded-lg border border-gray-200"><div className="w-full mr-4"><label className="text-xs uppercase font-bold text-gray-400">Section Title</label><input value={section.title} onChange={(e) => updateCustomSectionTitle(section.id, e.target.value)} className="w-full bg-transparent font-bold text-lg focus:outline-none border-b border-transparent hover:border-gray-300 focus:border-brand-500" /></div><div className="flex items-center gap-4"><ReorderButtons onUp={() => moveSection(section.id, 'up')} onDown={() => moveSection(section.id, 'down')} /><button onClick={() => removeCustomSection(section.id)} className="text-red-500 hover:bg-red-50 p-2 rounded-lg text-sm flex items-center gap-2 whitespace-nowrap"><Trash2 size={16}/></button></div></div>{section.items.map(item => (<div key={item.id} className="bg-white p-4 rounded-xl border border-gray-200 shadow-sm relative"><button onClick={() => removeCustomItem(section.id, item.id)} className="absolute top-4 right-4 text-gray-400 hover:text-red-500"><Trash2 size={18} /></button><div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-3"><Input label="Title" value={item.title} onChange={v => updateCustomItem(section.id, item.id, 'title', v)} /><Input label="Subtitle" value={item.subtitle} onChange={v => updateCustomItem(section.id, item.id, 'subtitle', v)} /><Input label="Date / Year" value={item.dateStr || ''} onChange={v => updateCustomItem(section.id, item.id, 'dateStr', v)} /></div><Input label="Description" value={item.description || ''} onChange={v => updateCustomItem(section.id, item.id, 'description', v)} /></div>))}<button onClick={() => addCustomItem(section.id)} className="w-full py-3 border-2 border-dashed border-gray-300 rounded-lg text-gray-500 hover:border-brand-500 hover:text-brand-500 flex items-center justify-center gap-2"><Plus size={20} /> Add Item to {section.title}</button></div>)})}
     </div>
   );
 };
 
+// ... ReorderButtons remains same ...
 const ReorderButtons: React.FC<{ onUp: () => void; onDown: () => void }> = ({ onUp, onDown }) => (
     <div className="flex items-center bg-gray-100 rounded-lg p-1 gap-1">
         <button onClick={onUp} className="p-1 hover:bg-white rounded hover:shadow text-gray-600" title="Move Up"><ArrowUp size={14}/></button>
@@ -530,14 +394,16 @@ const ReorderButtons: React.FC<{ onUp: () => void; onDown: () => void }> = ({ on
     </div>
 );
 
+
 interface CoverLetterEditorProps {
   data: CoverLetterData;
-  resumeData: ResumeData; // Needed for context AI
+  resumeData: ResumeData;
   onChange: (data: CoverLetterData) => void;
 }
 
 export const CoverLetterEditor: React.FC<CoverLetterEditorProps> = ({ data, resumeData, onChange }) => {
   const [loading, setLoading] = useState(false);
+  const [jobDescription, setJobDescription] = useState('');
 
   const update = (field: keyof CoverLetterData, value: string) => {
     onChange({ ...data, [field]: value });
@@ -545,13 +411,14 @@ export const CoverLetterEditor: React.FC<CoverLetterEditorProps> = ({ data, resu
 
   const handleAIGenerate = async () => {
     setLoading(true);
-    const content = await generateCoverLetter(resumeData, data.recipientCompany, data.recipientName, data.subject);
+    // Note: generateCoverLetter function now should include Salutation in the returned text.
+    const content = await generateCoverLetter(resumeData, data.recipientCompany, data.recipientName, data.subject, jobDescription);
     update('content', content);
     setLoading(false);
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 pb-20">
       
        {/* Document Title Edit */}
        <div className="mb-4">
@@ -566,16 +433,20 @@ export const CoverLetterEditor: React.FC<CoverLetterEditorProps> = ({ data, resu
         </div>
       </div>
 
-      <div className="p-4 bg-purple-50 border border-purple-100 rounded-lg">
-        <h3 className="font-bold text-purple-800 mb-2 flex items-center gap-2"><Sparkles size={16}/> AI Writer</h3>
-        <p className="text-xs text-purple-600 mb-4">Fill in the recipient details below and let AI write a first draft for you based on your resume.</p>
-        <button 
-          onClick={handleAIGenerate}
-          disabled={loading}
-          className="w-full bg-purple-600 text-white py-2 rounded-md hover:bg-purple-700 transition disabled:opacity-50"
-        >
-          {loading ? 'Generating...' : 'Generate Draft'}
-        </button>
+      <div className="p-4 bg-purple-50 border border-purple-100 rounded-lg space-y-3">
+        <h3 className="font-bold text-purple-800 flex items-center gap-2"><Sparkles size={16}/> AI Writer</h3>
+        <div>
+           <label className="block text-xs font-bold text-purple-700 mb-1 flex items-center gap-1">
+             <Briefcase size={12}/> Stellenanzeige einfügen (Job Description)
+           </label>
+           <textarea
+             className="w-full h-24 p-2 text-sm border border-purple-200 rounded focus:outline-none focus:border-purple-500 placeholder-purple-300"
+             placeholder="Kopieren Sie hier den Text der Stellenanzeige hinein. Die KI passt das Anschreiben darauf an."
+             value={jobDescription}
+             onChange={(e) => setJobDescription(e.target.value)}
+           />
+        </div>
+        <button onClick={handleAIGenerate} disabled={loading} className="w-full bg-purple-600 text-white py-2 rounded-md hover:bg-purple-700 transition disabled:opacity-50 font-medium">{loading ? 'Generating tailored letter...' : 'Generate Match'}</button>
       </div>
 
       <div className="grid grid-cols-1 gap-4">
@@ -583,40 +454,25 @@ export const CoverLetterEditor: React.FC<CoverLetterEditorProps> = ({ data, resu
         <Input label="Company Name" value={data.recipientCompany} onChange={v => update('recipientCompany', v)} placeholder="e.g. Tech Corp GmbH" />
         <Input label="Recipient Address" value={data.recipientAddress} onChange={v => update('recipientAddress', v)} />
         <Input label="Subject / Position" value={data.subject} onChange={v => update('subject', v)} placeholder="e.g. Bewerbung als Web Developer" />
-        <Input label="Salutation" value={data.salutation} onChange={v => update('salutation', v)} placeholder="e.g. Sehr geehrte Frau Müller," />
       </div>
 
       <div>
-        <label className="block text-sm font-medium text-gray-700 mb-1">Letter Content</label>
+        <label className="block text-sm font-medium text-gray-700 mb-1">
+            Letter Body (Including Salutation & Closing)
+            <span className="text-xs text-gray-400 ml-2 font-normal">All text changes here reflect on the document.</span>
+        </label>
         <textarea
           className="w-full h-96 p-4 border border-gray-300 rounded-lg focus:ring-2 focus:ring-brand-500 focus:border-transparent font-serif leading-relaxed"
           value={data.content}
           onChange={(e) => update('content', e.target.value)}
+          placeholder="Sehr geehrte..."
         />
       </div>
     </div>
   );
 };
 
-
-// Helper Input Component
-const Input: React.FC<{
-  label: string;
-  value: string;
-  onChange: (val: string) => void;
-  type?: string;
-  placeholder?: string;
-  disabled?: boolean;
-}> = ({ label, value, onChange, type = "text", placeholder, disabled }) => (
-  <div className="w-full">
-    <label className="block text-xs font-medium text-gray-500 mb-1 uppercase tracking-wide">{label}</label>
-    <input
-      type={type}
-      value={value}
-      onChange={(e) => onChange(e.target.value)}
-      className="w-full p-2 text-sm border border-gray-300 rounded focus:outline-none focus:border-brand-500 disabled:bg-gray-100"
-      placeholder={placeholder}
-      disabled={disabled}
-    />
-  </div>
+// Input Component
+const Input: React.FC<{ label: string; value: string; onChange: (val: string) => void; type?: string; placeholder?: string; disabled?: boolean; }> = ({ label, value, onChange, type = "text", placeholder, disabled }) => (
+  <div className="w-full"><label className="block text-xs font-medium text-gray-500 mb-1 uppercase tracking-wide">{label}</label><input type={type} value={value} onChange={(e) => onChange(e.target.value)} className="w-full p-2 text-sm border border-gray-300 rounded focus:outline-none focus:border-brand-500 disabled:bg-gray-100" placeholder={placeholder} disabled={disabled} /></div>
 );

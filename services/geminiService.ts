@@ -1,3 +1,4 @@
+
 import { GoogleGenAI } from "@google/genai";
 import { ResumeData, Experience } from "../types";
 
@@ -19,17 +20,19 @@ export const generateProfessionalSummary = async (resumeData: ResumeData): Promi
 
   try {
     const prompt = `
-      Act as a professional German HR consultant.
-      Write a concise, professional summary (Profil) for a German CV (Lebenslauf) based on the following data:
-      Job Title: ${resumeData.personalInfo.jobTitle}
-      Skills: ${resumeData.skills.map(s => s.name).join(', ')}
-      Recent Experience: ${resumeData.experience[0]?.position} at ${resumeData.experience[0]?.company}
+      Act as a senior German HR Consultant.
+      Write a "Profil" (Summary) for a Lebenslauf.
+      
+      Candidate Info:
+      Job: ${resumeData.personalInfo.jobTitle}
+      Top Skills: ${resumeData.skills.slice(0, 4).map(s => s.name).join(', ')}
+      Exp: ${resumeData.experience[0]?.position || ''} at ${resumeData.experience[0]?.company || ''}
 
-      Requirements:
-      - Language: German
-      - Tone: Professional, confident, concise.
-      - Length: 2-3 sentences.
-      - No introductory text, just the summary.
+      Rules:
+      1. Language: German (Formal, Business).
+      2. Length: Max 3-4 lines.
+      3. Tone: Confident, facts-based, no fluff.
+      4. Output ONLY the text. No "Here is the summary" prefix.
     `;
 
     const response = await ai.models.generateContent({
@@ -40,7 +43,7 @@ export const generateProfessionalSummary = async (resumeData: ResumeData): Promi
     return response.text.trim();
   } catch (error) {
     console.error("Error generating summary:", error);
-    return "Error generating summary. Please try again.";
+    return "Erfahrener Experte mit fundierten Kenntnissen in der Branche. Zielstrebig und lösungsorientiert.";
   }
 };
 
@@ -49,17 +52,18 @@ export const improveExperienceDescription = async (text: string, jobTitle: strin
 
   try {
     const prompt = `
-      Act as a professional German HR consultant.
-      Rewrite the following job description bullet points for a "${jobTitle}" role to be more impactful, action-oriented, and professional for a German CV.
-      
-      Current Text:
-      "${text}"
+      Act as a German CV Expert.
+      Optimize the following job description bullets for a "${jobTitle}".
 
-      Requirements:
-      - Language: German
-      - Format: Bullet points (using •).
-      - Improve clarity and impact.
-      - Keep it realistic based on the input.
+      Original: "${text}"
+
+      Rules:
+      1. Language: German.
+      2. Format: Bullet points (•).
+      3. Focus on achievements and action verbs.
+      4. Remove passive voice.
+      5. Keep it realistic.
+      6. Output ONLY the bullet points.
     `;
 
     const response = await ai.models.generateContent({
@@ -78,33 +82,43 @@ export const generateCoverLetter = async (
   resumeData: ResumeData, 
   recipientCompany: string, 
   recipientName: string,
-  targetJobTitle: string
+  targetJobTitle: string,
+  jobDescription?: string
 ): Promise<string> => {
   if (!getApiKey()) return "API Key missing.";
 
   try {
-    const prompt = `
-      Act as a professional German career coach.
-      Write a compelling cover letter (Anschreiben) for the position of "${targetJobTitle}" at "${recipientCompany}".
-      
-      Sender: ${resumeData.personalInfo.fullName}
-      Recipient: ${recipientName}
-      
-      Key Qualifications from Resume:
-      - ${resumeData.skills.slice(0, 5).map(s => s.name).join(', ')}
-      - Current Role: ${resumeData.personalInfo.jobTitle}
-      - Years of exp: (Infer from ${resumeData.experience[resumeData.experience.length - 1]?.startDate} till now)
+    let contextPrompt = `
+      Applicant: ${resumeData.personalInfo.fullName} (${resumeData.personalInfo.jobTitle})
+      Company: ${recipientCompany}
+      Target Position: ${targetJobTitle}
+      Key Skills: ${resumeData.skills.slice(0, 5).map(s => s.name).join(', ')}
+      Experience: ${resumeData.experience[0]?.description || 'Experienced professional'}
+    `;
 
-      Requirements:
-      - Language: German
-      - Structure: DIN 5008 compliant style (body only).
-      - Tone: Professional, enthusiastic, convincing.
-      - Exclude the address header/date (we handle that in UI), just provide the subject line and the body text.
-      - Format: 
-        Subject: [Subject Line]
-        Salutation: [Salutation]
-        [Body Paragraphs]
-        [Closing]
+    if (jobDescription && jobDescription.length > 10) {
+        contextPrompt += `\n\nJOB ADVERTISEMENT (REQUESTED SKILLS): \n"${jobDescription}"\n\nINSTRUCTION: Analyze the job advertisement above. Match the applicant's skills to the specific requirements mentioned in the ad. Mention keywords from the ad naturally.`;
+    }
+
+    const prompt = `
+      TASK: Write the BODY CONTENT of a German Cover Letter (Anschreiben).
+      ROLE: Expert HR Specialist & Career Coach.
+      
+      CONTEXT:
+      ${contextPrompt}
+
+      STRICT RULES:
+      1. Language: Native German Business Level (DIN 5008 style).
+      2. NO placeholders like [Date], [Address], [Subject]. The UI handles these.
+      3. NO labels like "Subject:", "Salutation:". 
+      4. Start directly with the Salutation (e.g., "Sehr geehrte Frau ${recipientName.split(' ').pop() || 'Damen und Herren'},").
+      5. TONE: Human, authentic, professional, convincing. NOT robotic, NOT flowery. Avoid standard phrases like "Hiermit bewerbe ich mich". Start with a strong hook about why the candidate fits.
+      6. LENGTH: Maximum 250-300 words. It MUST fit on a single A4 page combined with the header.
+      7. Ending: End with "Mit freundlichen Grüßen," and nothing else below (no signature placeholder).
+      8. IMPORTANT: If a Job Advertisement is provided, explicitly address 2-3 key requirements from it and explain why the candidate is a match.
+
+      OUTPUT:
+      Just the raw text of the letter starting from Salutation to Closing.
     `;
 
     const response = await ai.models.generateContent({
@@ -115,6 +129,6 @@ export const generateCoverLetter = async (
     return response.text.trim();
   } catch (error) {
     console.error("Error generating cover letter:", error);
-    return "Error generating cover letter.";
+    return "Sehr geehrte Damen und Herren,\n\nleider konnte der Text nicht generiert werden. Bitte prüfen Sie Ihre Internetverbindung oder versuchen Sie es später erneut.\n\nMit freundlichen Grüßen";
   }
 };

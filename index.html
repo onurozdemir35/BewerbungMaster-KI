@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>BewerbungsMaster AI - Lebenslauf & Anschreiben</title>
     <script src="https://cdn.tailwindcss.com"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Merriweather:wght@300;400;700&family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Merriweather:wght@300;400;700&family=Roboto:wght@300;400;500;700&family=Lato:wght@300;400;700&family=Open+Sans:wght@300;400;600&family=Roboto+Slab:wght@300;400;700&display=swap" rel="stylesheet">
     <script>
       tailwind.config = {
         theme: {
@@ -13,16 +13,25 @@
             fontFamily: {
               sans: ['Inter', 'sans-serif'],
               serif: ['Merriweather', 'serif'],
+              mono: ['Roboto Mono', 'monospace'],
               roboto: ['Roboto', 'sans-serif'],
+              lato: ['Lato', 'sans-serif'],
+              opensans: ['Open Sans', 'sans-serif'],
+              robotoslab: ['Roboto Slab', 'serif'],
             },
             colors: {
               brand: {
-                50: '#eff6ff',
-                100: '#dbeafe',
-                500: '#3b82f6',
-                600: '#2563eb',
-                700: '#1d4ed8',
-                900: '#1e3a8a',
+                50: '#f0f9ff',
+                100: '#e0f2fe',
+                500: '#0ea5e9', // Sky blue-ish
+                600: '#0284c7',
+                700: '#0369a1',
+                900: '#0c4a6e',
+              },
+              accent: {
+                light: '#fdf4ff',
+                DEFAULT: '#d946ef', // Fuchsia
+                dark: '#86198f',
               }
             }
           },
@@ -30,86 +39,100 @@
       }
     </script>
     <style>
-      /* Screen View: Simulate separate pages like Word */
+      /* Screen View: Document container */
       .document-viewer {
         display: flex;
         flex-direction: column;
         align-items: center;
+        padding-top: 20px; 
         padding-bottom: 50px;
+        background-color: #e4e4e7; /* Zinc 200 */
+        min-height: 100%;
+        overflow-y: auto;
       }
 
       /* 
-         This simulates multiple pages in one long div using a repeating background.
-         297mm (Page) + 10mm (Gap) = 307mm repeating gradient.
+         A4 Page Simulation 
       */
       .A4-page {
         width: 210mm;
-        min-height: 297mm;
+        min-height: 297mm; 
         margin: 0 auto;
-        
-        /* The visual "Page Split" trick */
-        background-color: #52525b; /* Dark gray gap color */
-        background-image: linear-gradient(#ffffff 297mm, transparent 297mm);
-        background-size: 100% 307mm; /* 297mm white + 10mm gap */
+        background-color: white;
+        /* Visual Separator Logic for Web View */
+        background-image: linear-gradient(to bottom, #ffffff 295mm, #d4d4d8 295mm, #d4d4d8 297mm);
+        background-size: 100% 297mm;
         background-repeat: repeat-y;
-        
-        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
-        
-        /* Important: Allow content to flow, but visualize limits */
+        box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
         position: relative;
-        overflow: visible; 
+        box-sizing: border-box;
       }
 
-      /* Helper to visualize where the text is relative to the page gap */
-      .A4-page::before {
-        content: "";
-        position: absolute;
-        top: 0;
-        bottom: 0;
-        left: -20px;
-        border-left: 1px dashed #ccc;
-      }
-
-      /* Print View: Remove gaps, shadows, and force standard margins */
+      /* PRINT / PDF CSS - CRITICAL FIX */
       @media print {
         @page { 
           size: A4; 
           margin: 0; 
         }
-        body { 
-          margin: 0; 
-          -webkit-print-color-adjust: exact; 
-          background: white;
+        
+        body {
+          background: white !important;
+          margin: 0 !important;
+          padding: 0 !important;
         }
+
+        /* Hide EVERYTHING by default */
+        body * {
+          visibility: hidden;
+        }
+
+        /* Show ONLY the document preview */
+        .document-viewer, .document-viewer * {
+          visibility: visible;
+        }
+
+        /* Hide UI elements specifically to be safe */
+        header, nav, .editor-panel, .no-print, .dashboard-layout { 
+          display: none !important; 
+          height: 0 !important;
+          width: 0 !important;
+          overflow: hidden !important;
+        }
+
+        /* Position the document at top left */
         .document-viewer {
-          display: block;
-          padding: 0;
+          position: absolute;
+          left: 0;
+          top: 0;
+          width: 100%;
+          margin: 0 !important;
+          padding: 0 !important;
+          background: white !important;
+          display: block !important;
         }
+
+        /* Reset Page Styling for Print */
         .A4-page {
-          width: 210mm;
-          min-height: 297mm;
-          margin: 0;
-          box-shadow: none;
-          background: white; /* Reset background for print */
-          padding: 0; /* Padding is handled by inner containers */
+          width: 100% !important;
+          margin: 0 !important;
+          padding: 0 !important;
+          background: white !important; 
+          background-image: none !important; /* No grey lines */
+          box-shadow: none !important;
+          border: none !important;
+          min-height: auto !important;
         }
         
-        /* Force page breaks */
-        .page-break { 
-          page-break-before: always; 
+        .print-scale-reset {
+           transform: none !important;
+           width: 100% !important;
         }
-        
-        /* Prevent elements from being cut in half */
-        .break-inside-avoid {
-          break-inside: avoid;
-          page-break-inside: avoid;
+
+        /* Colors */
+        * {
+          -webkit-print-color-adjust: exact !important;
+          print-color-adjust: exact !important;
         }
-        
-        .no-print { display: none !important; }
-        .print-only { display: block !important; }
-        
-        /* Hide scrollbars */
-        ::-webkit-scrollbar { display: none; }
       }
     </style>
   <script type="importmap">

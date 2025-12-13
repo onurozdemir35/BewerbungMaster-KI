@@ -1,4 +1,3 @@
-
 import { Document, Packer, Paragraph, TextRun, HeadingLevel, AlignmentType, Table, TableRow, TableCell, WidthType, BorderStyle } from "docx";
 import saveAs from "file-saver";
 import { ResumeData, CoverLetterData } from "../types";
@@ -242,26 +241,11 @@ export const exportCoverLetterToWord = async (data: CoverLetterData) => {
                 spacing: { after: 400 }
             }),
 
-            // Content
-            new Paragraph({
-                text: data.salutation,
-                spacing: { after: 200 }
-            }),
-            new Paragraph({
-                text: data.content,
-                spacing: { after: 400 }
-            }),
-
-            // Closing
-            new Paragraph({
-                text: "Mit freundlichen Grüßen,",
-                spacing: { after: 800 } // Space for signature
-            }),
-            new Paragraph({
-                children: [
-                    new TextRun({ text: data.senderInfo.fullName, bold: true })
-                ]
-            }),
+            // Content (Split by newline to respect paragraphs)
+            ...data.content.split('\n').map(line => new Paragraph({
+                text: line,
+                spacing: { after: 100 }
+            })),
             
              new Paragraph({
                 children: [

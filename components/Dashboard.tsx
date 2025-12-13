@@ -1,6 +1,8 @@
+
 import React, { useState } from 'react';
-import { ResumeData, CoverLetterData } from '../types';
-import { FileText, Plus, Trash2, Copy, Edit3, Clock, Briefcase, File, MoreVertical, LayoutTemplate } from 'lucide-react';
+import { ResumeData, CoverLetterData, ApplicationFolder } from '../types';
+import { FileText, Plus, Trash2, Copy, Clock, Briefcase, Settings, Download, Upload, PieChart, ShieldAlert, FileOutput, CheckCircle, Lightbulb, TrendingUp, History, FolderOpen, LayoutDashboard, Search, Eye, X } from 'lucide-react';
+import saveAs from 'file-saver';
 
 interface DashboardProps {
   resumes: ResumeData[];
@@ -13,6 +15,8 @@ interface DashboardProps {
   onDeleteCoverLetter: (id: string) => void;
   onDuplicateResume: (resume: ResumeData) => void;
   onDuplicateCoverLetter: (cl: CoverLetterData) => void;
+  onResetData: () => void;
+  onImportData: (data: { resumes: ResumeData[], coverLetters: CoverLetterData[] }) => void;
 }
 
 const Dashboard: React.FC<DashboardProps> = ({
@@ -25,188 +29,369 @@ const Dashboard: React.FC<DashboardProps> = ({
   onDeleteResume,
   onDeleteCoverLetter,
   onDuplicateResume,
-  onDuplicateCoverLetter
+  onDuplicateCoverLetter,
+  onResetData,
+  onImportData
 }) => {
-  const [activeTab, setActiveTab] = useState<'resumes' | 'coverLetters'>('resumes');
+  const [activeTab, setActiveTab] = useState<'overview' | 'resumes' | 'coverLetters' | 'folders' | 'history' | 'settings'>('overview');
+  const [folders, setFolders] = useState<ApplicationFolder[]>([]); 
+
+  // Detailed Mock History Data
+  const [historyItems, setHistoryItems] = useState([
+      { 
+          id: 1, 
+          company: 'Beispiel GmbH', 
+          position: 'Senior Developer', 
+          date: '15.05.2024', 
+          status: 'Offen', 
+          resumeContent: "PROFIL\nErfahrener Senior Developer mit 5 Jahren Erfahrung...\n\nBERUFSERFAHRUNG\n...\n",
+          coverLetterContent: "Sehr geehrte Damen und Herren,\n\nhiermit bewerbe ich mich auf die Stelle als Senior Developer. Ihre Firma ist bekannt für Innovation...\n\nMit freundlichen Grüßen,\nMax Mustermann"
+      },
+      { 
+          id: 2, 
+          company: 'Tech Startup Berlin', 
+          position: 'Frontend Engineer', 
+          date: '10.05.2024', 
+          status: 'Absage', 
+          resumeContent: "PROFIL\nFrontend Spezialist...\n\nSKILLS\nReact, TypeScript, Tailwind...\n",
+          coverLetterContent: "Hallo Team,\n\nich liebe eure Produkte und möchte mitarbeiten...\n\nViele Grüße"
+      },
+  ]);
+  const [viewHistoryItem, setViewHistoryItem] = useState<any>(null);
+  const [historyViewMode, setHistoryViewMode] = useState<'resume' | 'cover'>('resume');
 
   const formatDate = (ts: number) => {
     const date = new Date(ts);
-    return new Intl.DateTimeFormat('de-DE', { 
-        day: '2-digit', 
-        month: '2-digit', 
-        year: 'numeric',
-        hour: '2-digit', 
-        minute: '2-digit' 
-    }).format(date);
+    return new Intl.DateTimeFormat('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' }).format(date);
   };
 
-  const EmptyState = ({ type }: { type: 'resumes' | 'coverLetters' }) => (
-    <div className="flex flex-col items-center justify-center py-20 bg-white border-2 border-dashed border-gray-200 rounded-xl text-center">
-      <div className={`w-16 h-16 rounded-full flex items-center justify-center mb-4 ${type === 'resumes' ? 'bg-blue-50 text-blue-500' : 'bg-purple-50 text-purple-500'}`}>
-         {type === 'resumes' ? <Briefcase size={32} /> : <FileText size={32} />}
-      </div>
-      <h3 className="text-lg font-bold text-gray-800 mb-1">
-        {type === 'resumes' ? 'Noch kein Lebenslauf vorhanden' : 'Noch kein Anschreiben vorhanden'}
-      </h3>
-      <p className="text-gray-500 mb-6 max-w-sm">
-        {type === 'resumes' 
-            ? 'Erstellen Sie jetzt Ihren professionellen Lebenslauf mit unseren Vorlagen.' 
-            : 'Verfassen Sie ein überzeugendes Anschreiben mit KI-Unterstützung.'}
-      </p>
+  const createFolder = () => {
+      const name = prompt("Name der neuen Mappe:");
+      if (name) {
+          setFolders([...folders, { id: Date.now().toString(), name, lastModified: Date.now() }]);
+      }
+  };
+
+  const handleExportBackup = () => {
+    const backupData = { resumes, coverLetters, folders, exportDate: new Date().toISOString(), version: "1.1" };
+    const blob = new Blob([JSON.stringify(backupData, null, 2)], { type: "application/json" });
+    saveAs(blob, `BewerbungsMaster_Backup.json`);
+  };
+
+  const handleImportBackup = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (event) => {
+        try {
+            const json = JSON.parse(event.target?.result as string);
+            if (confirm(`Backup wiederherstellen?`)) onImportData(json);
+        } catch (err) { alert("Ungültige Backup-Datei."); }
+    };
+    reader.readAsText(file);
+    e.target.value = ''; 
+  };
+
+  const SidebarItem = ({ id, label, icon }: any) => (
       <button 
-        onClick={type === 'resumes' ? onCreateResume : onCreateCoverLetter}
-        className={`px-6 py-3 rounded-lg text-white font-medium shadow-md transition-transform transform hover:-translate-y-0.5 ${type === 'resumes' ? 'bg-brand-600 hover:bg-brand-700' : 'bg-purple-600 hover:bg-purple-700'}`}
+        onClick={() => setActiveTab(id)}
+        className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-colors font-medium text-sm
+            ${activeTab === id ? 'bg-brand-50 text-brand-700' : 'text-gray-600 hover:bg-gray-100'}`}
       >
-        <div className="flex items-center gap-2">
-            <Plus size={20} />
-            {type === 'resumes' ? 'Lebenslauf erstellen' : 'Anschreiben erstellen'}
-        </div>
+          {icon} {label}
       </button>
-    </div>
   );
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      {/* Hero Section */}
-      <div className="bg-white border-b border-gray-200">
-        <div className="max-w-6xl mx-auto px-6 py-10 md:py-14">
-            <h1 className="text-3xl md:text-4xl font-extrabold text-gray-900 mb-2 tracking-tight">
-              Willkommen im BewerbungsMaster
-            </h1>
-            <p className="text-lg text-gray-500 max-w-2xl">
-              Erstellen, verwalten und optimieren Sie Ihre Bewerbungsunterlagen einfach und professionell an einem Ort.
-            </p>
-        </div>
-      </div>
+    <div className="min-h-screen bg-gray-50 flex dashboard-layout">
+        {/* SIDEBAR */}
+        <aside className="w-64 bg-white border-r border-gray-200 flex-shrink-0 fixed h-full z-10 left-0 top-16 md:top-0 pt-20 md:pt-6 px-4 flex flex-col">
+             <div className="mb-8 px-2 hidden md:block">
+                <div className="flex items-center gap-2 text-brand-700 font-bold text-xl">
+                    <div className="w-8 h-8 bg-brand-600 rounded-lg flex items-center justify-center text-white text-lg">BM</div>
+                    BewerbungsMaster
+                </div>
+             </div>
 
-      <div className="max-w-6xl mx-auto px-6 py-8">
-        
-        {/* Navigation Tabs */}
-        <div className="flex gap-1 bg-gray-200/50 p-1 rounded-xl w-fit mb-8">
-            <button 
-                onClick={() => setActiveTab('resumes')}
-                className={`px-6 py-2.5 rounded-lg text-sm font-semibold transition-all flex items-center gap-2 ${activeTab === 'resumes' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-700'}`}
-            >
-                <Briefcase size={18} /> Lebensläufe <span className="bg-gray-100 px-2 py-0.5 rounded-full text-xs text-gray-600 ml-1">{resumes.length}</span>
-            </button>
-            <button 
-                onClick={() => setActiveTab('coverLetters')}
-                className={`px-6 py-2.5 rounded-lg text-sm font-semibold transition-all flex items-center gap-2 ${activeTab === 'coverLetters' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-700'}`}
-            >
-                <FileText size={18} /> Anschreiben <span className="bg-gray-100 px-2 py-0.5 rounded-full text-xs text-gray-600 ml-1">{coverLetters.length}</span>
-            </button>
-        </div>
+             <div className="space-y-1 flex-1">
+                 <SidebarItem id="overview" label="Übersicht" icon={<LayoutDashboard size={18}/>} />
+                 <SidebarItem id="resumes" label="Lebensläufe" icon={<Briefcase size={18}/>} />
+                 <SidebarItem id="coverLetters" label="Anschreiben" icon={<FileText size={18}/>} />
+                 <SidebarItem id="folders" label="Meine Mappen" icon={<FolderOpen size={18}/>} />
+                 <SidebarItem id="history" label="Versendet" icon={<History size={18}/>} />
+                 <div className="pt-4 mt-4 border-t border-gray-100">
+                    <SidebarItem id="settings" label="Einstellungen" icon={<Settings size={18}/>} />
+                 </div>
+             </div>
+             <div className="py-4 text-xs text-center text-gray-400">
+                 v1.2.0 • Basic Plan
+             </div>
+        </aside>
 
-        {/* Content Area */}
-        {activeTab === 'resumes' && (
-            <div className="animate-fadeIn">
-                <div className="flex justify-between items-center mb-6">
-                    <h2 className="text-xl font-bold text-gray-800">Meine Lebensläufe</h2>
-                    {resumes.length > 0 && (
-                        <button onClick={onCreateResume} className="text-brand-600 hover:bg-brand-50 px-3 py-1.5 rounded-lg text-sm font-medium flex items-center gap-1 transition">
-                            <Plus size={16}/> Neu erstellen
+        {/* MAIN CONTENT */}
+        <main className="flex-1 ml-0 md:ml-64 p-8 pt-20 md:pt-8">
+            {/* OVERVIEW TAB */}
+            {activeTab === 'overview' && (
+                <div className="animate-fadeIn max-w-5xl space-y-8">
+                    <div className="flex justify-between items-center">
+                        <h1 className="text-2xl font-bold text-gray-800">Willkommen zurück</h1>
+                        <span className="text-sm text-gray-500">{new Date().toLocaleDateString('de-DE', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</span>
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                        <div className="bg-white p-6 rounded-xl border border-gray-200 shadow-sm">
+                             <div className="flex justify-between items-start mb-4">
+                                 <div className="bg-blue-50 p-3 rounded-lg text-blue-600"><Briefcase size={24}/></div>
+                                 <span className="text-2xl font-bold">{resumes.length}</span>
+                             </div>
+                             <h3 className="text-gray-600 font-medium">Lebensläufe</h3>
+                             <button onClick={() => setActiveTab('resumes')} className="text-sm text-blue-600 mt-2 hover:underline">Verwalten &rarr;</button>
+                        </div>
+                        <div className="bg-white p-6 rounded-xl border border-gray-200 shadow-sm">
+                             <div className="flex justify-between items-start mb-4">
+                                 <div className="bg-purple-50 p-3 rounded-lg text-purple-600"><FileText size={24}/></div>
+                                 <span className="text-2xl font-bold">{coverLetters.length}</span>
+                             </div>
+                             <h3 className="text-gray-600 font-medium">Anschreiben</h3>
+                             <button onClick={() => setActiveTab('coverLetters')} className="text-sm text-purple-600 mt-2 hover:underline">Verwalten &rarr;</button>
+                        </div>
+                         <div className="bg-white p-6 rounded-xl border border-gray-200 shadow-sm">
+                             <div className="flex justify-between items-start mb-4">
+                                 <div className="bg-green-50 p-3 rounded-lg text-green-600"><CheckCircle size={24}/></div>
+                                 <span className="text-2xl font-bold">{historyItems.length}</span>
+                             </div>
+                             <h3 className="text-gray-600 font-medium">Offene Bewerbungen</h3>
+                             <button onClick={() => setActiveTab('history')} className="text-sm text-green-600 mt-2 hover:underline">Details &rarr;</button>
+                        </div>
+                    </div>
+
+                    <div className="bg-white rounded-xl border border-gray-200 p-6">
+                        <h3 className="font-bold text-gray-800 mb-4 flex items-center gap-2"><Lightbulb size={18} className="text-yellow-500"/> Karrieretipp des Tages</h3>
+                        <p className="text-gray-600 text-sm">Passen Sie Ihr Anschreiben immer an das spezifische Unternehmen an. Nennen Sie konkrete Gründe, warum Sie gerade dort arbeiten möchten, und beziehen Sie sich auf aktuelle Projekte oder Werte der Firma.</p>
+                    </div>
+                </div>
+            )}
+
+            {/* RESUMES TAB */}
+            {activeTab === 'resumes' && (
+                <div className="animate-fadeIn space-y-6">
+                    <div className="flex justify-between items-center">
+                        <h2 className="text-2xl font-bold text-gray-800">Meine Lebensläufe</h2>
+                        <button onClick={onCreateResume} className="bg-brand-600 text-white hover:bg-brand-700 px-4 py-2 rounded-lg text-sm font-medium flex items-center gap-2 shadow-sm">
+                            <Plus size={18}/> Neu erstellen
                         </button>
+                    </div>
+                    {resumes.length === 0 ? <EmptyState title="Keine Lebensläufe" action={onCreateResume} /> : (
+                        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                            {resumes.map(r => <DocumentCard key={r.id} title={r.title} subtitle={r.personalInfo.jobTitle} date={formatDate(r.lastModified)} type="resume" onEdit={() => onEditResume(r.id)} onDelete={() => onDeleteResume(r.id)} onDuplicate={() => onDuplicateResume(r)} />)}
+                        </div>
                     )}
                 </div>
+            )}
 
-                {resumes.length === 0 ? <EmptyState type="resumes" /> : (
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                        {resumes.map(resume => (
-                            <DocumentCard 
-                                key={resume.id}
-                                title={resume.title}
-                                subtitle={resume.personalInfo.jobTitle || 'Kein Titel'}
-                                date={formatDate(resume.lastModified)}
-                                type="resume"
-                                onEdit={() => onEditResume(resume.id)}
-                                onDuplicate={() => onDuplicateResume(resume)}
-                                onDelete={() => onDeleteResume(resume.id)}
-                            />
-                        ))}
-                    </div>
-                )}
-            </div>
-        )}
-
-        {activeTab === 'coverLetters' && (
-             <div className="animate-fadeIn">
-                <div className="flex justify-between items-center mb-6">
-                    <h2 className="text-xl font-bold text-gray-800">Meine Anschreiben</h2>
-                    {coverLetters.length > 0 && (
-                        <button onClick={onCreateCoverLetter} className="text-purple-600 hover:bg-purple-50 px-3 py-1.5 rounded-lg text-sm font-medium flex items-center gap-1 transition">
-                            <Plus size={16}/> Neu erstellen
+            {/* COVER LETTERS TAB */}
+            {activeTab === 'coverLetters' && (
+                 <div className="animate-fadeIn space-y-6">
+                    <div className="flex justify-between items-center">
+                        <h2 className="text-2xl font-bold text-gray-800">Meine Anschreiben</h2>
+                        <button onClick={onCreateCoverLetter} className="bg-purple-600 text-white hover:bg-purple-700 px-4 py-2 rounded-lg text-sm font-medium flex items-center gap-2 shadow-sm">
+                            <Plus size={18}/> Neu erstellen
                         </button>
+                    </div>
+                    {coverLetters.length === 0 ? <EmptyState title="Keine Anschreiben" action={onCreateCoverLetter} /> : (
+                        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                            {coverLetters.map(c => <DocumentCard key={c.id} title={c.title} subtitle={c.recipientCompany} date={formatDate(c.lastModified)} type="coverLetter" onEdit={() => onEditCoverLetter(c.id)} onDelete={() => onDeleteCoverLetter(c.id)} onDuplicate={() => onDuplicateCoverLetter(c)} />)}
+                        </div>
                     )}
                 </div>
+            )}
 
-                 {coverLetters.length === 0 ? <EmptyState type="coverLetters" /> : (
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                        {coverLetters.map(cl => (
-                            <DocumentCard 
-                                key={cl.id}
-                                title={cl.title}
-                                subtitle={cl.recipientCompany || 'Kein Empfänger'}
-                                date={formatDate(cl.lastModified)}
-                                type="coverLetter"
-                                onEdit={() => onEditCoverLetter(cl.id)}
-                                onDuplicate={() => onDuplicateCoverLetter(cl)}
-                                onDelete={() => onDeleteCoverLetter(cl.id)}
-                            />
-                        ))}
+            {/* FOLDERS TAB */}
+            {activeTab === 'folders' && (
+                 <div className="animate-fadeIn space-y-6">
+                    <div className="flex justify-between items-center">
+                        <div>
+                            <h2 className="text-2xl font-bold text-gray-800">Bewerbungsmappen</h2>
+                            <p className="text-sm text-gray-500">Kombinieren Sie Lebenslauf, Anschreiben und Anlagen.</p>
+                        </div>
+                        <button onClick={createFolder} className="bg-orange-500 text-white hover:bg-orange-600 px-4 py-2 rounded-lg text-sm font-medium flex items-center gap-2 shadow-sm">
+                            <Plus size={18}/> Mappe erstellen
+                        </button>
                     </div>
-                )}
-            </div>
-        )}
-      </div>
+                    
+                    {folders.length === 0 ? (
+                        <div className="bg-white border-2 border-dashed border-gray-200 rounded-xl p-12 text-center flex flex-col items-center">
+                            <div className="w-16 h-16 bg-orange-50 rounded-full flex items-center justify-center text-orange-500 mb-4"><FolderOpen size={32}/></div>
+                            <h3 className="font-bold text-gray-800">Noch keine Mappen</h3>
+                            <p className="text-gray-500 mb-6 text-sm">Erstellen Sie digitale Mappen um Ihre Dokumente zu bündeln.</p>
+                            <button onClick={createFolder} className="text-orange-600 hover:underline font-medium">Jetzt Mappe anlegen</button>
+                        </div>
+                    ) : (
+                         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                             {folders.map(f => (
+                                 <div key={f.id} className="bg-white p-6 rounded-xl border border-gray-200 shadow-sm relative group hover:border-orange-300 transition">
+                                     <div className="flex items-center gap-3 mb-4">
+                                         <FolderOpen className="text-orange-500" size={24} />
+                                         <h3 className="font-bold text-gray-800">{f.name}</h3>
+                                     </div>
+                                     <div className="text-xs text-gray-400 mb-4">Erstellt am {formatDate(f.lastModified)}</div>
+                                     <div className="flex gap-2 text-sm text-gray-600 bg-gray-50 p-3 rounded-lg">
+                                         <div className="flex-1 text-center border-r border-gray-200">
+                                            <div className="font-bold text-gray-800">{f.resumeId ? '1' : '0'}</div>
+                                            <div className="text-xs">Lebenslauf</div>
+                                         </div>
+                                         <div className="flex-1 text-center">
+                                            <div className="font-bold text-gray-800">{f.coverLetterId ? '1' : '0'}</div>
+                                            <div className="text-xs">Anschreiben</div>
+                                         </div>
+                                     </div>
+                                     <button className="w-full mt-4 bg-white border border-gray-200 text-gray-700 py-2 rounded-lg text-sm hover:bg-gray-50">Inhalt verwalten</button>
+                                 </div>
+                             ))}
+                         </div>
+                    )}
+                </div>
+            )}
+
+            {/* HISTORY TAB - UPDATED WITH MODAL */}
+            {activeTab === 'history' && (
+                <div className="animate-fadeIn space-y-6">
+                     <h2 className="text-2xl font-bold text-gray-800">Versendete Bewerbungen</h2>
+                     
+                     <div className="bg-white border border-gray-200 rounded-xl overflow-hidden shadow-sm">
+                        <table className="w-full text-sm text-left">
+                            <thead className="bg-gray-50 text-gray-500 uppercase text-xs font-semibold">
+                                <tr>
+                                    <th className="px-6 py-3">Firma</th>
+                                    <th className="px-6 py-3">Position</th>
+                                    <th className="px-6 py-3">Datum</th>
+                                    <th className="px-6 py-3">Status</th>
+                                    <th className="px-6 py-3">Inhalt</th>
+                                </tr>
+                            </thead>
+                            <tbody className="divide-y divide-gray-100">
+                                {historyItems.map(item => (
+                                    <tr key={item.id} className="hover:bg-gray-50 transition">
+                                        <td className="px-6 py-4 font-medium text-gray-900">{item.company}</td>
+                                        <td className="px-6 py-4 text-gray-600">{item.position}</td>
+                                        <td className="px-6 py-4 text-gray-500">{item.date}</td>
+                                        <td className="px-6 py-4">
+                                            <span className={`px-2 py-1 rounded-full text-xs font-bold 
+                                                ${item.status === 'Offen' ? 'bg-blue-50 text-blue-600' : 
+                                                  item.status === 'Absage' ? 'bg-red-50 text-red-600' : 'bg-green-50 text-green-600'}`}>
+                                                {item.status}
+                                            </span>
+                                        </td>
+                                        <td className="px-6 py-4">
+                                            <button 
+                                                onClick={() => { setViewHistoryItem(item); setHistoryViewMode('resume'); }}
+                                                className="text-gray-400 hover:text-brand-600 flex items-center gap-1"
+                                            >
+                                                <Eye size={16}/> Anzeigen
+                                            </button>
+                                        </td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>
+
+                    {/* Detailed Content Modal */}
+                    {viewHistoryItem && (
+                        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 animate-fadeIn">
+                            <div className="bg-white rounded-xl shadow-xl max-w-3xl w-full flex flex-col max-h-[85vh]">
+                                <div className="p-4 border-b border-gray-200 flex justify-between items-center bg-gray-50 rounded-t-xl">
+                                    <div>
+                                        <h3 className="font-bold text-lg text-gray-800">{viewHistoryItem.company}</h3>
+                                        <p className="text-sm text-gray-500">{viewHistoryItem.position} • {viewHistoryItem.date}</p>
+                                    </div>
+                                    <button onClick={() => setViewHistoryItem(null)} className="text-gray-400 hover:text-gray-600 bg-white p-2 rounded-full shadow-sm"><X size={20}/></button>
+                                </div>
+                                
+                                {/* Modal Tabs */}
+                                <div className="flex border-b border-gray-200 px-6 pt-4 gap-4">
+                                    <button 
+                                        onClick={() => setHistoryViewMode('resume')}
+                                        className={`pb-3 font-medium text-sm transition-colors border-b-2 ${historyViewMode === 'resume' ? 'border-brand-500 text-brand-600' : 'border-transparent text-gray-500 hover:text-gray-700'}`}
+                                    >
+                                        <Briefcase size={16} className="inline mr-2 -mt-0.5"/>Lebenslauf
+                                    </button>
+                                    <button 
+                                        onClick={() => setHistoryViewMode('cover')}
+                                        className={`pb-3 font-medium text-sm transition-colors border-b-2 ${historyViewMode === 'cover' ? 'border-purple-500 text-purple-600' : 'border-transparent text-gray-500 hover:text-gray-700'}`}
+                                    >
+                                        <FileText size={16} className="inline mr-2 -mt-0.5"/>Anschreiben
+                                    </button>
+                                </div>
+
+                                {/* Modal Content */}
+                                <div className="p-8 overflow-y-auto bg-gray-100 flex-1">
+                                    <div className="bg-white shadow-sm p-8 min-h-[400px] text-sm text-gray-800 font-serif leading-relaxed whitespace-pre-wrap rounded">
+                                        {historyViewMode === 'resume' ? viewHistoryItem.resumeContent : viewHistoryItem.coverLetterContent}
+                                    </div>
+                                </div>
+                                
+                                <div className="p-4 border-t border-gray-200 flex justify-end gap-2">
+                                    <button className="px-4 py-2 text-gray-600 hover:bg-gray-100 rounded-lg text-sm font-medium" onClick={() => setViewHistoryItem(null)}>Schließen</button>
+                                    <button className="px-4 py-2 bg-brand-600 text-white hover:bg-brand-700 rounded-lg text-sm font-medium flex items-center gap-2"><Copy size={16}/> Inhalt kopieren</button>
+                                </div>
+                            </div>
+                        </div>
+                    )}
+                </div>
+            )}
+
+            {/* SETTINGS TAB */}
+            {activeTab === 'settings' && (
+                 <div className="animate-fadeIn max-w-2xl space-y-6">
+                     <h2 className="text-2xl font-bold text-gray-800">Einstellungen & Daten</h2>
+                     <div className="bg-white p-6 rounded-xl border border-gray-200 shadow-sm space-y-6">
+                        <div>
+                            <h3 className="font-bold text-gray-800 mb-2">Datensicherung</h3>
+                            <div className="flex flex-wrap gap-4">
+                                <button onClick={handleExportBackup} className="flex items-center gap-2 bg-gray-100 hover:bg-gray-200 text-gray-800 px-4 py-2 rounded-lg font-medium transition"><Download size={18}/> Backup speichern</button>
+                                <label className="flex items-center gap-2 bg-gray-100 hover:bg-gray-200 text-gray-800 px-4 py-2 rounded-lg font-medium transition cursor-pointer"><Upload size={18}/> <span>Backup laden</span><input type="file" accept=".json" onChange={handleImportBackup} className="hidden" /></label>
+                            </div>
+                        </div>
+                        <div className="pt-6 border-t border-gray-100">
+                             <h3 className="font-bold text-red-800 mb-2">Gefahrenzone</h3>
+                             <button onClick={() => { if(confirm("Alle Daten löschen?")) onResetData(); }} className="bg-white border border-red-200 text-red-600 hover:bg-red-50 px-4 py-2 rounded-lg text-sm font-medium flex items-center gap-2 transition"><ShieldAlert size={16}/> App zurücksetzen</button>
+                        </div>
+                     </div>
+                 </div>
+            )}
+        </main>
     </div>
   );
 };
 
-// Reusable Card Component
-const DocumentCard = ({ title, subtitle, date, type, onEdit, onDuplicate, onDelete }: any) => {
-    return (
-        <div className="group bg-white rounded-xl border border-gray-200 shadow-sm hover:shadow-lg transition-all duration-200 overflow-hidden flex flex-col">
-            {/* Visual Preview Stub */}
-            <div 
-                onClick={onEdit}
-                className={`h-32 w-full relative cursor-pointer flex items-center justify-center ${type === 'resume' ? 'bg-gradient-to-br from-blue-50 to-indigo-50' : 'bg-gradient-to-br from-purple-50 to-pink-50'}`}
-            >
-                {/* Simulated page content */}
-                <div className="w-24 h-32 bg-white shadow-md rounded-t-md transform translate-y-4 scale-90 opacity-80 flex flex-col gap-2 p-2 items-start">
-                    <div className="w-1/2 h-2 bg-gray-200 rounded-full"></div>
-                    <div className="w-full h-1 bg-gray-100 rounded-full"></div>
-                    <div className="w-full h-1 bg-gray-100 rounded-full"></div>
-                    <div className="w-3/4 h-1 bg-gray-100 rounded-full"></div>
-                </div>
-                
-                <div className="absolute inset-0 bg-black/0 group-hover:bg-black/5 transition-colors flex items-center justify-center opacity-0 group-hover:opacity-100">
-                    <span className="bg-white/90 text-gray-800 px-3 py-1 rounded-full text-xs font-bold shadow-sm">Öffnen</span>
-                </div>
-            </div>
+const EmptyState = ({ title, action }: any) => (
+    <div className="bg-white border-2 border-dashed border-gray-200 rounded-xl p-12 text-center flex flex-col items-center">
+        <div className="w-16 h-16 bg-gray-50 rounded-full flex items-center justify-center text-gray-400 mb-4"><FileOutput size={32}/></div>
+        <h3 className="text-lg font-bold text-gray-800 mb-1">{title}</h3>
+        <button onClick={action} className="text-brand-600 font-medium hover:underline mt-2">Jetzt erstellen</button>
+    </div>
+);
 
-            {/* Content */}
-            <div className="p-5 flex flex-col flex-1">
-                <div className="flex items-start justify-between mb-1">
-                    <h3 className="font-bold text-gray-800 truncate pr-2" title={title}>{title}</h3>
-                    <div className="relative group/menu">
-                         <button className="text-gray-400 hover:text-gray-600"><MoreVertical size={16}/></button>
-                         {/* Dropdown would go here, but for simplicity using inline actions for now or separate buttons */}
-                    </div>
-                </div>
-                <p className="text-sm text-gray-500 mb-4 truncate">{subtitle}</p>
-                
-                <div className="mt-auto flex items-center justify-between pt-4 border-t border-gray-100">
-                    <span className="text-xs text-gray-400 flex items-center gap-1">
-                        <Clock size={12} /> {date}
-                    </span>
-                    <div className="flex items-center gap-1">
-                         <button onClick={onDuplicate} className="p-1.5 text-gray-400 hover:bg-gray-100 hover:text-blue-600 rounded transition" title="Duplizieren"><Copy size={14}/></button>
-                         <button onClick={onDelete} className="p-1.5 text-gray-400 hover:bg-red-50 hover:text-red-600 rounded transition" title="Löschen"><Trash2 size={14}/></button>
-                    </div>
+const DocumentCard = ({ title, subtitle, date, type, onEdit, onDuplicate, onDelete }: any) => (
+    <div className="group bg-white rounded-xl border border-gray-200 shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-300 flex flex-col overflow-hidden">
+        <div className={`h-2 w-full ${type === 'resume' ? 'bg-brand-500' : 'bg-purple-500'}`}></div>
+        <div className="p-5 flex flex-col flex-1">
+            <div className="flex justify-between items-start mb-2">
+                <div className={`p-2 rounded-lg ${type === 'resume' ? 'bg-blue-50 text-blue-600' : 'bg-purple-50 text-purple-600'}`}>{type === 'resume' ? <Briefcase size={20}/> : <FileText size={20}/>}</div>
+            </div>
+            <h3 className="font-bold text-gray-800 text-lg mb-1 truncate">{title}</h3>
+            <p className="text-sm text-gray-500 mb-4 truncate">{subtitle}</p>
+            <div className="mt-auto pt-4 border-t border-gray-100 flex items-center justify-between">
+                <span className="text-xs text-gray-400 flex items-center gap-1"><Clock size={12} /> {date}</span>
+                <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                     <button onClick={onDuplicate} className="p-1.5 text-gray-400 hover:bg-gray-100 rounded-lg" title="Kopie"><Copy size={16}/></button>
+                     <button onClick={onDelete} className="p-1.5 text-gray-400 hover:bg-red-50 hover:text-red-600 rounded-lg" title="Löschen"><Trash2 size={16}/></button>
                 </div>
             </div>
+            <button onClick={onEdit} className="mt-3 w-full bg-gray-50 hover:bg-gray-100 text-gray-700 font-medium py-2 rounded-lg text-sm transition-colors">Bearbeiten</button>
         </div>
-    )
-}
+    </div>
+);
 
 export default Dashboard;
