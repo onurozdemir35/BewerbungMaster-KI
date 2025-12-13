@@ -101,7 +101,6 @@ export interface CoverLetterData {
   senderInfo: PersonalInfo; 
 }
 
-// Updated History Item to store Snapshots for Preview
 export interface ApplicationHistoryItem {
     id: string;
     companyName: string;
@@ -109,29 +108,46 @@ export interface ApplicationHistoryItem {
     dateSent: string;
     status: 'Versendet' | 'Interview' | 'Angebot' | 'Absage';
     notes?: string;
-    resumeSnapshot?: ResumeData;      // Full object for preview
-    coverLetterSnapshot?: CoverLetterData; // Full object for preview
+    resumeSnapshot?: ResumeData;      
+    coverLetterSnapshot?: CoverLetterData; 
 }
 
-// Application Folder
+// Updated Folder to support attachments
+export interface AttachedFile {
+    id: string;
+    name: string;
+    size: string;
+    type: string;
+}
+
 export interface ApplicationFolder {
     id: string;
     name: string;
     resumeId?: string;
     coverLetterId?: string;
+    attachments: AttachedFile[]; // Local files meta
     lastModified: number;
 }
 
-// New: Saved Job Ads
+// Updated Saved Job
 export interface SavedJob {
     id: string;
     title: string;
     company: string;
     location: string;
     url?: string;
-    status: 'Gespeichert' | 'Beworben';
+    sourcePortal?: string; // e.g. "LinkedIn"
+    status: 'Gespeichert' | 'Beworben' | 'Interview' | 'Absage';
     notes?: string;
     dateSaved: number;
+}
+
+export interface JobPortal {
+    id: string;
+    name: string;
+    url: string;
+    color: string;
+    iconType: 'linkedin' | 'xing' | 'stepstone' | 'indeed' | 'arbeitsagentur' | 'generic';
 }
 
 // --- DEFAULT DATA EXAMPLES ---

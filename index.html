@@ -53,82 +53,108 @@
 
       /* 
          A4 Page Simulation 
+         Strict height to prevent "too long" pages on screen 
       */
       .A4-page {
         width: 210mm;
-        min-height: 297mm; 
-        margin: 0 auto;
+        height: 297mm; /* Fixed A4 Height */
+        margin: 0 auto 20px auto; /* Margin bottom for separation on screen */
         background-color: white;
-        /* Visual Separator Logic for Web View */
-        background-image: linear-gradient(to bottom, #ffffff 295mm, #d4d4d8 295mm, #d4d4d8 297mm);
-        background-size: 100% 297mm;
-        background-repeat: repeat-y;
         box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
         position: relative;
         box-sizing: border-box;
+        overflow: hidden; /* Hide overflow to keep strict A4 look */
       }
 
-      /* PRINT / PDF CSS - CRITICAL FIX */
+      /* PRINT / PDF CSS */
       @media print {
         @page { 
           size: A4; 
-          margin: 0; 
+          margin: 0mm; 
         }
         
-        body {
+        html, body {
+          width: 210mm;
+          height: auto;
           background: white !important;
           margin: 0 !important;
           padding: 0 !important;
+          overflow: visible !important;
         }
 
-        /* Hide EVERYTHING by default */
+        /* HIDE EVERYTHING BY DEFAULT */
         body * {
           visibility: hidden;
         }
 
-        /* Show ONLY the document preview */
+        /* SCENARIO 1: Main Editor Printing */
         .document-viewer, .document-viewer * {
           visibility: visible;
         }
-
-        /* Hide UI elements specifically to be safe */
-        header, nav, .editor-panel, .no-print, .dashboard-layout { 
-          display: none !important; 
-          height: 0 !important;
-          width: 0 !important;
-          overflow: hidden !important;
-        }
-
-        /* Position the document at top left */
+        
         .document-viewer {
           position: absolute;
           left: 0;
           top: 0;
-          width: 100%;
+          width: 210mm !important;
           margin: 0 !important;
           padding: 0 !important;
           background: white !important;
           display: block !important;
         }
 
+        /* SCENARIO 2: Modal Printing (History & Folders) */
+        body.printing-modal .document-viewer {
+            display: none !important;
+        }
+
+        body.printing-modal .print-modal-content, 
+        body.printing-modal .print-modal-content * {
+            visibility: visible !important;
+        }
+
+        body.printing-modal .print-modal-content {
+            position: absolute;
+            left: 0;
+            top: 0;
+            width: 210mm !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            background: white !important;
+            z-index: 9999;
+            box-shadow: none !important;
+            transform: none !important;
+        }
+
         /* Reset Page Styling for Print */
         .A4-page {
-          width: 100% !important;
+          width: 210mm !important;
+          height: 297mm !important; /* Enforce height in print too */
           margin: 0 !important;
           padding: 0 !important;
           background: white !important; 
-          background-image: none !important; /* No grey lines */
           box-shadow: none !important;
           border: none !important;
-          min-height: auto !important;
+          page-break-after: always; /* Ensure each A4 div starts a new page */
+          overflow: hidden !important;
         }
         
+        /* Utility for multi-page folders */
+        .page-break {
+            page-break-before: always;
+        }
+
         .print-scale-reset {
            transform: none !important;
            width: 100% !important;
+           margin: 0 !important;
         }
 
-        /* Colors */
+        /* Hide UI elements specifically */
+        header, nav, .editor-panel, .no-print, .dashboard-layout, button, input { 
+          display: none !important; 
+        }
+
         * {
           -webkit-print-color-adjust: exact !important;
           print-color-adjust: exact !important;
