@@ -10,9 +10,10 @@ interface Props {
   template: TemplateType;
   design: DesignSettings;
   onPhotoUpload?: (file: File) => void;
+  isEditing?: boolean; // Prop to know if we are in editor mode
 }
 
-const DocumentPreview: React.FC<Props> = ({ type, resumeData, coverLetterData, template, design, onPhotoUpload }) => {
+const DocumentPreview: React.FC<Props> = ({ type, resumeData, coverLetterData, template, design, onPhotoUpload, isEditing = true }) => {
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   if (type === 'resume' && !resumeData) return null;
@@ -21,6 +22,10 @@ const DocumentPreview: React.FC<Props> = ({ type, resumeData, coverLetterData, t
   const rData = resumeData as ResumeData;
   const clData = coverLetterData as CoverLetterData;
   const pInfo = type === 'resume' ? rData.personalInfo : clData.senderInfo;
+
+  // If no photo and NOT editing, hide the photo block entirely.
+  // If editing, show placeholder so user can upload.
+  const showPhoto = !!pInfo.photoUrl || isEditing;
 
   // Font Classes Mapping
   const getFontClass = () => {
@@ -36,15 +41,15 @@ const DocumentPreview: React.FC<Props> = ({ type, resumeData, coverLetterData, t
   };
   const fontClass = getFontClass();
 
-  // Sizing mappings (More options now)
+  // Sizing mappings (Slightly adjusted for German standards)
   const getBaseTextSize = () => {
       switch(design.size) {
           case 'xs': return 'text-[10px] leading-tight';
-          case 'small': return 'text-xs leading-normal';
-          case 'medium': return 'text-sm leading-relaxed';
-          case 'large': return 'text-base leading-relaxed';
-          case 'xl': return 'text-lg leading-relaxed';
-          default: return 'text-sm';
+          case 'small': return 'text-[11px] leading-normal';
+          case 'medium': return 'text-[12px] leading-relaxed'; // Standard
+          case 'large': return 'text-[14px] leading-relaxed';
+          case 'xl': return 'text-[16px] leading-relaxed';
+          default: return 'text-[12px] leading-relaxed';
       }
   };
   const baseTextSize = getBaseTextSize();
@@ -64,22 +69,20 @@ const DocumentPreview: React.FC<Props> = ({ type, resumeData, coverLetterData, t
   const getSmallTextSize = () => {
        switch(design.size) {
           case 'xs': return 'text-[8px]';
-          case 'small': return 'text-[10px]';
-          case 'medium': return 'text-xs';
-          case 'large': return 'text-sm';
-          case 'xl': return 'text-base';
-          default: return 'text-xs';
+          case 'small': return 'text-[9px]';
+          case 'medium': return 'text-[10px]';
+          case 'large': return 'text-[11px]';
+          case 'xl': return 'text-[12px]';
+          default: return 'text-[10px]';
       }
   };
   const smallTextSize = getSmallTextSize();
   
   // Dynamic Theme Color Style
   const themeStyle = { '--theme-color': design.color } as React.CSSProperties;
-
-  // Reduced Top Padding for more space (Req #2, #8)
   const contentPadding = "px-[20mm] pt-[12mm]"; 
 
-  // Photo Upload Handler
+  // Photo Upload Handler - fix for double click / same file
   const handlePhotoClick = () => {
       fileInputRef.current?.click();
   };
@@ -87,53 +90,56 @@ const DocumentPreview: React.FC<Props> = ({ type, resumeData, coverLetterData, t
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
       if (e.target.files?.[0] && onPhotoUpload) {
           onPhotoUpload(e.target.files[0]);
+          e.target.value = ''; // Reset so same file can be selected again
       }
   };
 
-  // Photo Styles Generator
+  // Photo Styles Generator - Made slightly smaller
   const getPhotoStyle = () => {
-    const shapeClass = design.photoShape === 'circle' ? 'rounded-full' : design.photoShape === 'rounded' ? 'rounded-xl' : 'rounded-none';
+    const shapeClass = design.photoShape === 'circle' ? 'rounded-full' : design.photoShape === 'rounded' ? 'rounded-lg' : 'rounded-sm';
     const posX = pInfo.photoPosX ?? 50;
     const posY = pInfo.photoPosY ?? 50;
     
+    // Only show overlay in editor
+    const overlay = isEditing ? (
+            <div className={`absolute inset-0 flex items-center justify-center transition-opacity z-10 cursor-pointer ${pInfo.photoUrl ? 'bg-black/40 opacity-0 group-hover:opacity-100' : 'bg-gray-200 opacity-100 border-2 border-dashed border-gray-400'}`} onClick={handlePhotoClick}>
+                <Camera className={pInfo.photoUrl ? "text-white" : "text-gray-400"} size={24} />
+                <input type="file" ref={fileInputRef} className="hidden" accept="image/*" onChange={handleFileChange} />
+            </div>
+    ) : null;
+
     return {
-        containerClass: `relative overflow-hidden shadow-md border-4 border-white ${shapeClass} bg-gray-100 group cursor-pointer`,
+        // Reduced size classes: w-28 h-36 -> w-24 h-32 or w-28 h-28
+        containerClass: `relative overflow-hidden shadow-sm border-[3px] border-white ${shapeClass} bg-gray-100 group shrink-0`,
         imgStyle: {
             objectPosition: `${posX}% ${posY}%`,
             transform: `scale(${pInfo.photoScale || 1})`,
             width: '100%',
             height: '100%',
-            objectFit: 'cover' as const
+            objectFit: 'cover' as const,
+            display: pInfo.photoUrl ? 'block' : 'none'
         },
-        overlay: (
-            <div className="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity z-10 no-print" onClick={handlePhotoClick}>
-                <Camera className="text-white" size={24} />
-                <input type="file" ref={fileInputRef} className="hidden" accept="image/*" onChange={handleFileChange} />
-            </div>
-        )
+        overlay
     };
   };
 
-  // --- GERMAN KEYWORDS HELPER ---
   const getSectionTitle = (id: string, customTitle?: string) => {
       switch(id) {
           case 'experience': return 'Beruflicher Werdegang';
           case 'education': return 'Ausbildung';
-          case 'skills': return 'Kenntnisse & Fähigkeiten';
+          case 'skills': return 'Kenntnisse';
           case 'languages': return 'Sprachen';
-          case 'summary': return 'Kurzprofil';
+          case 'summary': return 'Profil';
           default: return customTitle || id;
       }
   };
-
-  // --- TEMPLATES ---
 
   const ModernResume = () => {
     const photo = getPhotoStyle();
     return (
     <div className={`flex flex-col min-h-full text-gray-800`}>
-        {/* Header - Compact */}
-        <header className={`bg-gray-50 ${contentPadding} pb-6 border-b-4 relative`} style={{ borderColor: 'var(--theme-color)' }}>
+        {/* Header */}
+        <header className={`bg-gray-50 ${contentPadding} pb-6 border-b-2 relative`} style={{ borderColor: 'var(--theme-color)' }}>
             <div className="flex justify-between items-start gap-4">
                 <div className="flex-1 min-w-0 pt-2">
                     <h1 className={`${headingSize} font-bold uppercase mb-1 break-words leading-tight`} style={{ color: 'var(--theme-color)' }}>{rData.personalInfo.fullName}</h1>
@@ -147,22 +153,23 @@ const DocumentPreview: React.FC<Props> = ({ type, resumeData, coverLetterData, t
                     </div>
                 </div>
                 
-                {/* Photo positioned slightly higher */}
-                <div className={`flex-shrink-0 -mt-2 w-32 h-36 ${photo.containerClass}`}>
-                    <img src={rData.personalInfo.photoUrl} alt="Profile" style={photo.imgStyle}/>
-                    {photo.overlay}
-                </div>
+                {showPhoto && (
+                    <div className={`-mt-2 w-28 h-32 ${photo.containerClass}`}>
+                        {pInfo.photoUrl && <img src={pInfo.photoUrl} alt="Profile" style={photo.imgStyle}/>}
+                        {photo.overlay}
+                    </div>
+                )}
             </div>
         </header>
 
         <div className={`${contentPadding} pt-6 flex-1`}>
              {rData.sectionOrder.map(secId => {
                   const styles = {
-                      title: "text-md font-bold uppercase mb-3 flex items-center gap-2 border-b pb-1 break-after-avoid",
+                      title: "text-base font-bold uppercase mb-3 flex items-center gap-2 border-b pb-1 break-after-avoid",
                       item: "font-bold text-gray-800",
                       sub: "text-gray-600 font-medium text-[0.9em] mb-0.5",
                       date: "text-[0.9em] text-gray-500 font-medium whitespace-nowrap",
-                      desc: "text-gray-700 leading-relaxed text-justify",
+                      desc: "text-gray-800 leading-relaxed text-justify",
                       container: "mb-6 break-inside-avoid"
                   };
                   const titleStyle = { color: 'var(--theme-color)', borderColor: 'var(--theme-color)' };
@@ -175,40 +182,35 @@ const DocumentPreview: React.FC<Props> = ({ type, resumeData, coverLetterData, t
                         </section>
                       )
                   }
-
                   if (secId === 'skills' && rData.skills.length > 0) {
                       return (
                         <section key="skills" className={styles.container}>
                              <h3 className={styles.title} style={titleStyle}>{getSectionTitle(secId)}</h3>
                              <div className="flex flex-wrap gap-2">
                                 {rData.skills.map(skill => (
-                                    <span key={skill.id} className="bg-gray-100 text-gray-800 px-3 py-1 rounded text-sm font-medium">{skill.name}</span>
+                                    <span key={skill.id} className="bg-gray-100 text-gray-800 px-3 py-1 rounded text-[0.9em] font-medium">{skill.name}</span>
                                 ))}
                              </div>
                         </section>
                       )
                   }
-
                    if (secId === 'languages' && rData.languages.length > 0) {
                       return (
                         <section key="languages" className={styles.container}>
                              <h3 className={styles.title} style={titleStyle}>{getSectionTitle(secId)}</h3>
-                             <div className="flex flex-wrap gap-x-6 gap-y-2">
+                             <div className="flex flex-wrap gap-x-6 gap-y-2 text-[0.9em]">
                                 {rData.languages.map(l => (
-                                    <span key={l.id} className="text-gray-800">{l.name} <span className="text-gray-500 italic">({l.level})</span></span>
+                                    <span key={l.id} className="text-gray-800 font-medium">{l.name} <span className="text-gray-500 font-normal">({l.level})</span></span>
                                 ))}
                              </div>
                         </section>
                       )
                   }
-
                   if (secId === 'experience' || secId === 'education' || rData.customSections.some(s => s.id === secId)) {
                         const custom = rData.customSections.find(s => s.id === secId);
                         const title = getSectionTitle(secId, custom?.title);
                         const items: any[] = secId === 'experience' ? rData.experience : secId === 'education' ? rData.education : custom?.items || [];
-                        
                         if (items.length === 0) return null;
-
                         return (
                            <section key={secId} className={styles.container}>
                                <h2 className={styles.title} style={titleStyle}>{title}</h2>
@@ -220,7 +222,7 @@ const DocumentPreview: React.FC<Props> = ({ type, resumeData, coverLetterData, t
                                                <span className={styles.date}>{item.startDate ? `${item.startDate} – ${item.current ? 'Heute' : item.endDate}` : item.dateStr}</span>
                                            </div>
                                            <div className={styles.sub}>{item.company || item.institution || item.subtitle} {item.location ? `| ${item.location}` : ''}</div>
-                                           {item.description && <p className={styles.desc}>{item.description}</p>}
+                                           {item.description && <p className={styles.desc} style={{whiteSpace: 'pre-line'}}>{item.description}</p>}
                                        </div>
                                    ))}
                                </div>
@@ -238,7 +240,7 @@ const DocumentPreview: React.FC<Props> = ({ type, resumeData, coverLetterData, t
     const photo = getPhotoStyle();
     return (
     <div className={`min-h-full text-gray-900 ${contentPadding} relative`}>
-        <header className="border-b border-gray-300 pb-4 mb-6 flex justify-between items-start gap-8">
+        <header className="border-b-2 border-gray-800 pb-4 mb-6 flex justify-between items-start gap-8">
              <div className="flex-1 pt-2">
                 <h1 className={`${headingSize} font-bold uppercase tracking-wider mb-1`} style={{ color: 'var(--theme-color)' }}>{rData.personalInfo.fullName}</h1>
                 <p className="text-lg text-gray-600 mb-3">{rData.personalInfo.jobTitle}</p>
@@ -247,24 +249,23 @@ const DocumentPreview: React.FC<Props> = ({ type, resumeData, coverLetterData, t
                     <span>{rData.personalInfo.email} • {rData.personalInfo.phone}</span>
                 </div>
              </div>
-            {/* Photo with overlay */}
-            <div className={`flex-shrink-0 -mt-2 w-28 h-36 ${photo.containerClass}`}>
-                <img src={rData.personalInfo.photoUrl} alt="Profile" style={photo.imgStyle}/>
-                {photo.overlay}
-            </div>
+            {showPhoto && (
+                <div className={`-mt-2 w-24 h-32 ${photo.containerClass}`}>
+                    {pInfo.photoUrl && <img src={pInfo.photoUrl} alt="Profile" style={photo.imgStyle}/>}
+                    {photo.overlay}
+                </div>
+            )}
         </header>
 
          {rData.sectionOrder.map(secId => {
-                  // ... (Classic Resume sections same as before)
                   const styles = {
                       title: "text-sm font-bold uppercase mb-3 tracking-widest text-gray-500 break-after-avoid",
-                      item: "font-bold text-gray-900 text-lg",
+                      item: "font-bold text-gray-900 text-[1.1em]",
                       sub: "text-gray-700 font-serif italic mb-0.5",
                       date: "text-gray-500 text-sm font-medium text-right min-w-[100px]",
-                      desc: "text-gray-700 leading-relaxed text-justify",
+                      desc: "text-gray-800 leading-relaxed text-justify",
                       container: "mb-6 break-inside-avoid"
                   };
-                  // Reusing logic for brevity in this output, assume it fills similarly
                   if (secId === 'summary' && rData.summary) return <section key="summary" className={styles.container}><h3 className={styles.title}>{getSectionTitle(secId)}</h3><p className="italic text-gray-700 border-l-2 pl-4" style={{borderColor: 'var(--theme-color)'}}>{rData.summary}</p></section>;
                   if (secId === 'skills' && rData.skills.length > 0) return <section key="skills" className={styles.container}><h3 className={styles.title}>{getSectionTitle(secId)}</h3><div className="grid grid-cols-2 gap-2">{rData.skills.map(skill => <div key={skill.id} className="flex justify-between border-b border-dotted border-gray-300 pb-1 break-inside-avoid"><span className="font-medium">{skill.name}</span><span className="text-gray-500 text-xs">{'★'.repeat(skill.level)}{'☆'.repeat(5-skill.level)}</span></div>)}</div></section>;
                   if (secId === 'languages' && rData.languages.length > 0) return <section key="languages" className={styles.container}><h3 className={styles.title}>{getSectionTitle(secId)}</h3><div className="flex gap-6 flex-wrap">{rData.languages.map(l => <span key={l.id} className="font-medium break-inside-avoid">{l.name}: <span className="font-normal text-gray-600">{l.level}</span></span>)}</div></section>;
@@ -273,14 +274,13 @@ const DocumentPreview: React.FC<Props> = ({ type, resumeData, coverLetterData, t
                         const title = getSectionTitle(secId, custom?.title);
                         const items: any[] = secId === 'experience' ? rData.experience : secId === 'education' ? rData.education : custom?.items || [];
                         if (items.length === 0) return null;
-                        return <section key={secId} className={styles.container}><h2 className={styles.title}>{title}</h2><div className="space-y-4">{items.map((item: any) => <div key={item.id} className="break-inside-avoid"><div className="flex justify-between items-baseline mb-0.5"><div><h3 className={styles.item} style={{color: 'var(--theme-color)'}}>{item.position || item.degree || item.title}</h3><div className={styles.sub}>{item.company || item.institution || item.subtitle}</div></div><span className={styles.date}>{item.startDate ? `${item.startDate} – ${item.current ? 'Heute' : item.endDate}` : item.dateStr}</span></div>{item.description && <p className={styles.desc}>{item.description}</p>}</div>)}</div></section>;
+                        return <section key={secId} className={styles.container}><h2 className={styles.title}>{title}</h2><div className="space-y-4">{items.map((item: any) => <div key={item.id} className="break-inside-avoid"><div className="flex justify-between items-baseline mb-0.5"><div><h3 className={styles.item} style={{color: 'var(--theme-color)'}}>{item.position || item.degree || item.title}</h3><div className={styles.sub}>{item.company || item.institution || item.subtitle}</div></div><span className={styles.date}>{item.startDate ? `${item.startDate} – ${item.current ? 'Heute' : item.endDate}` : item.dateStr}</span></div>{item.description && <p className={styles.desc} style={{whiteSpace: 'pre-line'}}>{item.description}</p>}</div>)}</div></section>;
                  }
                  return null;
          })}
     </div>
   )};
 
-  // ... (Minimalist Resume same logic, adding photo overlay)
   const MinimalistResume = () => {
     const photo = getPhotoStyle();
     return (
@@ -293,14 +293,13 @@ const DocumentPreview: React.FC<Props> = ({ type, resumeData, coverLetterData, t
                     <span>{rData.personalInfo.email} • {rData.personalInfo.phone} • {rData.personalInfo.address}</span>
                  </div>
             </div>
-             {rData.personalInfo.photoUrl && (
+             {showPhoto && (
                 <div className={`w-24 h-24 flex-shrink-0 -mt-1 ${photo.containerClass}`}>
-                    <img src={rData.personalInfo.photoUrl} alt="Profile" style={photo.imgStyle}/>
+                    {pInfo.photoUrl && <img src={pInfo.photoUrl} alt="Profile" style={photo.imgStyle}/>}
                     {photo.overlay}
                 </div>
              )}
         </div>
-        {/* ... Rest of minimalist content ... */}
         <div className="grid grid-cols-[1fr_3fr] gap-8">
              <div className="space-y-6">
                  {rData.skills.length > 0 && (<section className="break-inside-avoid"><h3 className="font-bold uppercase text-xs tracking-widest mb-3">Skills</h3><ul className="space-y-1.5 text-sm">{rData.skills.map(s => <li key={s.id} className="text-gray-600">{s.name}</li>)}</ul></section>)}
@@ -316,7 +315,7 @@ const DocumentPreview: React.FC<Props> = ({ type, resumeData, coverLetterData, t
                                 const title = getSectionTitle(secId, custom?.title);
                                 const items: any[] = secId === 'experience' ? rData.experience : secId === 'education' ? rData.education : custom?.items || [];
                                 if (items.length === 0) return null;
-                                return <section key={secId} className={styles.container}><h3 className={styles.title}>{title}</h3><div className="space-y-6">{items.map((item: any) => <div key={item.id} className="break-inside-avoid"><div className="flex justify-between items-baseline"><h4 className={styles.item}>{item.position || item.degree || item.title}</h4><span className="text-xs text-gray-400 font-mono">{item.startDate ? `${item.startDate} – ${item.current ? 'Heute' : item.endDate}` : item.dateStr}</span></div><span className={styles.sub}>{item.company || item.institution || item.subtitle}</span>{item.description && <p className={styles.desc}>{item.description}</p>}</div>)}</div></section>;
+                                return <section key={secId} className={styles.container}><h3 className={styles.title}>{title}</h3><div className="space-y-6">{items.map((item: any) => <div key={item.id} className="break-inside-avoid"><div className="flex justify-between items-baseline"><h4 className={styles.item}>{item.position || item.degree || item.title}</h4><span className="text-xs text-gray-400 font-mono">{item.startDate ? `${item.startDate} – ${item.current ? 'Heute' : item.endDate}` : item.dateStr}</span></div><span className={styles.sub}>{item.company || item.institution || item.subtitle}</span>{item.description && <p className={styles.desc} style={{whiteSpace: 'pre-line'}}>{item.description}</p>}</div>)}</div></section>;
                         }
                         return null;
                   })}
@@ -325,7 +324,6 @@ const DocumentPreview: React.FC<Props> = ({ type, resumeData, coverLetterData, t
      </div>
   )};
 
-  // --- ANCHREIBEN TEMPLATE ---
   const CoverLetterTemplate = () => {
     const photo = getPhotoStyle();
     return (
@@ -340,9 +338,9 @@ const DocumentPreview: React.FC<Props> = ({ type, resumeData, coverLetterData, t
                 </div>
              </div>
              
-             {clData.senderInfo.photoUrl && (
-                <div className={`flex-shrink-0 -mt-2 ml-4 w-24 h-32 ${photo.containerClass}`}>
-                    <img src={clData.senderInfo.photoUrl} alt="Profile" style={photo.imgStyle}/>
+             {showPhoto && (
+                <div className={`ml-4 w-24 h-32 ${photo.containerClass}`}>
+                    {pInfo.photoUrl && <img src={pInfo.photoUrl} alt="Profile" style={photo.imgStyle}/>}
                     {photo.overlay}
                 </div>
              )}
@@ -362,8 +360,7 @@ const DocumentPreview: React.FC<Props> = ({ type, resumeData, coverLetterData, t
             {clData.subject}
          </div>
 
-         {/* Content - NOW INCLUDES SALUTATION AND CLOSING IN ONE BLOCK */}
-         <div className={`text-gray-700 leading-relaxed text-justify space-y-4 mb-8 whitespace-pre-line ${fontClass} ${baseTextSize}`}>
+         <div className={`text-gray-800 leading-relaxed text-justify space-y-4 mb-8 whitespace-pre-line ${fontClass} ${baseTextSize}`}>
             {clData.content}
          </div>
 

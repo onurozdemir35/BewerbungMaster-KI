@@ -1,6 +1,10 @@
 
 import React, { useState, useEffect, useRef } from 'react';
-import { INITIAL_RESUME, INITIAL_COVER_LETTER, ResumeData, CoverLetterData, TemplateType, DesignSettings } from './types';
+import { 
+  INITIAL_RESUME, INITIAL_COVER_LETTER, 
+  WEB_DEV_RESUME, WEB_DEV_COVER,
+  ResumeData, CoverLetterData, TemplateType, DesignSettings 
+} from './types';
 import DocumentPreview from './components/DocumentPreview';
 import { ResumeEditor, CoverLetterEditor } from './components/EditorForms';
 import Dashboard from './components/Dashboard';
@@ -14,35 +18,42 @@ const App: React.FC = () => {
   const [template, setTemplate] = useState<TemplateType>('modern');
   const [showMobilePreview, setShowMobilePreview] = useState(false);
   const [isPreviewFull, setIsPreviewFull] = useState(false);
-  const [editorWidth, setEditorWidth] = useState(500); // Default editor width increased slightly
+  const [editorWidth, setEditorWidth] = useState(500); 
 
-  // Design State
+  // Design State - Default: Black, Sans, Medium (German Standards)
   const [design, setDesign] = useState<DesignSettings>({
-    color: '#0ea5e9', // Brand Blue
+    color: '#000000', 
     font: 'sans',
     size: 'medium',
     photoShape: 'square'
   });
 
-  // Data Loading
+  // Data Loading - Include Defaults if empty
   const [resumes, setResumes] = useState<ResumeData[]>(() => {
     const saved = localStorage.getItem('bm_resumes');
     if (saved) {
       try {
         const parsed = JSON.parse(saved);
-        return parsed.map((r: any) => {
+        const migrated = parsed.map((r: any) => {
            const customSections = r.customSections || [];
            const defaultOrder = ['summary', 'experience', 'education', ...customSections.map((s: any) => s.id), 'skills', 'languages'];
            return { ...r, customSections, sectionOrder: r.sectionOrder || defaultOrder };
         });
-      } catch (e) { return [INITIAL_RESUME]; }
+        return migrated.length > 0 ? migrated : [INITIAL_RESUME, WEB_DEV_RESUME];
+      } catch (e) { return [INITIAL_RESUME, WEB_DEV_RESUME]; }
     }
-    return [INITIAL_RESUME];
+    return [INITIAL_RESUME, WEB_DEV_RESUME];
   });
   
   const [coverLetters, setCoverLetters] = useState<CoverLetterData[]>(() => {
     const saved = localStorage.getItem('bm_cover_letters');
-    return saved ? JSON.parse(saved) : [INITIAL_COVER_LETTER];
+    if (saved) {
+        try {
+            const parsed = JSON.parse(saved);
+            return parsed.length > 0 ? parsed : [INITIAL_COVER_LETTER, WEB_DEV_COVER];
+        } catch (e) { return [INITIAL_COVER_LETTER, WEB_DEV_COVER]; }
+    }
+    return [INITIAL_COVER_LETTER, WEB_DEV_COVER];
   });
 
   const [currentResumeId, setCurrentResumeId] = useState<string | null>(null);
@@ -78,10 +89,13 @@ const App: React.FC = () => {
   const handlePhotoUpload = (file: File) => {
       const reader = new FileReader();
       reader.onloadend = () => {
+          const result = reader.result as string;
           if (activeTab === 'resume' && activeResume) {
-             updateResume({ ...activeResume, personalInfo: { ...activeResume.personalInfo, photoUrl: reader.result as string } });
+             const updated = { ...activeResume, personalInfo: { ...activeResume.personalInfo, photoUrl: result } };
+             updateResume(updated);
           } else if (activeTab === 'cover-letter' && activeCoverLetter) {
-             updateCoverLetter({ ...activeCoverLetter, senderInfo: { ...activeCoverLetter.senderInfo, photoUrl: reader.result as string } });
+             const updated = { ...activeCoverLetter, senderInfo: { ...activeCoverLetter.senderInfo, photoUrl: result } };
+             updateCoverLetter(updated);
           }
       };
       reader.readAsDataURL(file);
@@ -125,7 +139,8 @@ const App: React.FC = () => {
   }
 
   const hasData = activeTab === 'resume' ? !!activeResume : !!activeCoverLetter;
-  const accentColors = ['#0ea5e9', '#1e3a8a', '#10b981', '#ef4444', '#8b5cf6', '#1f2937', '#14b8a6', '#d946ef', '#f59e0b'];
+  // Updated Colors including Black
+  const accentColors = ['#000000', '#0ea5e9', '#1e3a8a', '#10b981', '#ef4444', '#8b5cf6', '#1f2937', '#14b8a6', '#d946ef', '#f59e0b'];
 
   return (
     <div className="flex flex-col h-screen overflow-hidden bg-gray-100 text-gray-800">
@@ -187,10 +202,6 @@ const App: React.FC = () => {
         )}
 
         {/* Right Panel: Preview */}
-        {/* 
-           Fixed: Changed items-center to items-start + py-10. 
-           This allows scrolling from the very top when content is taller than the viewport. 
-        */}
         <div className="flex-1 bg-zinc-200 overflow-y-auto relative print-container">
           {isPreviewFull && (
               <button onClick={() => setIsPreviewFull(false)} className="fixed top-6 right-6 z-50 bg-white shadow-lg p-3 rounded-full text-gray-800 hover:bg-gray-100 border border-gray-200 no-print flex items-center gap-2 font-medium">
@@ -200,7 +211,9 @@ const App: React.FC = () => {
           
           <div className={`w-full min-h-full flex justify-center py-10 ${isPreviewFull ? 'items-start' : 'items-start'}`}>
             <div className={`origin-top transition-transform duration-200 ease-in-out print-scale-reset w-fit ${isPreviewFull ? 'scale-100' : 'scale-[0.5] sm:scale-[0.6] md:scale-[0.7] lg:scale-[0.8] xl:scale-[0.9]'}`}>
-               {hasData && <DocumentPreview type={activeTab} resumeData={activeResume} coverLetterData={activeCoverLetter} template={template} design={design} onPhotoUpload={handlePhotoUpload} />}
+               {/* Pass isEditing prop implicitly via context logic or prop if needed. 
+                   Here we just pass handlePhotoUpload. DocumentPreview decides visibility based on content. */}
+               {hasData && <DocumentPreview type={activeTab} resumeData={activeResume} coverLetterData={activeCoverLetter} template={template} design={design} onPhotoUpload={handlePhotoUpload} isEditing={!isPreviewFull} />}
             </div>
           </div>
         </div>
