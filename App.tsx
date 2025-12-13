@@ -139,7 +139,6 @@ const App: React.FC = () => {
   }
 
   const hasData = activeTab === 'resume' ? !!activeResume : !!activeCoverLetter;
-  // Updated Colors including Black
   const accentColors = ['#000000', '#0ea5e9', '#1e3a8a', '#10b981', '#ef4444', '#8b5cf6', '#1f2937', '#14b8a6', '#d946ef', '#f59e0b'];
 
   return (
@@ -161,7 +160,7 @@ const App: React.FC = () => {
 
         {/* Design Tools */}
         <div className="flex-1 overflow-x-auto flex items-center px-4 gap-4 bg-gray-50 md:bg-white no-scrollbar h-14 md:h-full">
-            <div className="flex items-center gap-2 min-w-fit"><Layout size={16} className="text-gray-400"/><select value={template} onChange={(e) => setTemplate(e.target.value as TemplateType)} className="bg-transparent text-sm font-medium text-gray-700 focus:outline-none cursor-pointer"><option value="modern">Modern</option><option value="classic">Classic</option><option value="minimalist">Minimalist</option><option value="professional">Professional</option><option value="creative">Creative</option><option value="executive">Executive</option></select></div>
+            <div className="flex items-center gap-2 min-w-fit"><Layout size={16} className="text-gray-400"/><select value={template} onChange={(e) => setTemplate(e.target.value as TemplateType)} className="bg-transparent text-sm font-medium text-gray-700 focus:outline-none cursor-pointer"><option value="modern">Modern</option><option value="classic">Klassisch</option><option value="minimalist">Minimalistisch</option><option value="professional">Professionell</option><option value="creative">Kreativ</option><option value="executive">Executive</option><option value="elegant">Elegant</option><option value="tech">Tech</option><option value="compact">Kompakt</option><option value="timeline">Timeline</option></select></div>
             <div className="h-6 w-px bg-gray-300 flex-shrink-0"></div>
             <div className="flex items-center gap-2 min-w-fit"><Type size={16} className="text-gray-400"/><select value={design.font} onChange={(e) => setDesign({...design, font: e.target.value as any})} className="bg-transparent text-sm font-medium text-gray-700 focus:outline-none cursor-pointer"><option value="sans">Sans Serif</option><option value="serif">Serif</option><option value="mono">Mono</option><option value="roboto">Roboto</option><option value="lato">Lato</option><option value="opensans">Open Sans</option><option value="robotoslab">Roboto Slab</option></select></div>
             <div className="flex items-center gap-2 min-w-fit"><ZoomIn size={16} className="text-gray-400"/><select value={design.size} onChange={(e) => setDesign({...design, size: e.target.value as any})} className="bg-transparent text-sm font-medium text-gray-700 focus:outline-none cursor-pointer"><option value="xs">XS</option><option value="small">S</option><option value="medium">M</option><option value="large">L</option><option value="xl">XL</option></select></div>
@@ -211,8 +210,6 @@ const App: React.FC = () => {
           
           <div className={`w-full min-h-full flex justify-center py-10 ${isPreviewFull ? 'items-start' : 'items-start'}`}>
             <div className={`origin-top transition-transform duration-200 ease-in-out print-scale-reset w-fit ${isPreviewFull ? 'scale-100' : 'scale-[0.5] sm:scale-[0.6] md:scale-[0.7] lg:scale-[0.8] xl:scale-[0.9]'}`}>
-               {/* Pass isEditing prop implicitly via context logic or prop if needed. 
-                   Here we just pass handlePhotoUpload. DocumentPreview decides visibility based on content. */}
                {hasData && <DocumentPreview type={activeTab} resumeData={activeResume} coverLetterData={activeCoverLetter} template={template} design={design} onPhotoUpload={handlePhotoUpload} isEditing={!isPreviewFull} />}
             </div>
           </div>

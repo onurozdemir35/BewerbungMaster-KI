@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="de">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -53,29 +53,29 @@
 
       /* 
          A4 Page Simulation 
-         Strict height to prevent "too long" pages on screen 
+         Changed to min-height to allow expansion.
+         In print mode, the browser handles pagination.
       */
       .A4-page {
         width: 210mm;
-        height: 297mm; /* Fixed A4 Height */
-        margin: 0 auto 20px auto; /* Margin bottom for separation on screen */
+        min-height: 297mm; /* Minimum A4 Height, can grow */
+        margin: 0 auto 20px auto; 
         background-color: white;
         box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
         position: relative;
         box-sizing: border-box;
-        overflow: hidden; /* Hide overflow to keep strict A4 look */
       }
 
       /* PRINT / PDF CSS */
       @media print {
         @page { 
           size: A4; 
-          margin: 0mm; 
+          margin: 0mm; /* Remove browser margins, handle in CSS */
         }
         
         html, body {
           width: 210mm;
-          height: auto;
+          height: auto; /* Allow height to flow */
           background: white !important;
           margin: 0 !important;
           padding: 0 !important;
@@ -129,19 +129,20 @@
         /* Reset Page Styling for Print */
         .A4-page {
           width: 210mm !important;
-          height: 297mm !important; /* Enforce height in print too */
+          min-height: 297mm !important;
           margin: 0 !important;
           padding: 0 !important;
           background: white !important; 
           box-shadow: none !important;
           border: none !important;
-          page-break-after: always; /* Ensure each A4 div starts a new page */
-          overflow: hidden !important;
+          page-break-after: always; /* Ensure new pages start correctly for multi-doc folders */
+          overflow: visible !important; /* Allow flow */
         }
         
-        /* Utility for multi-page folders */
-        .page-break {
-            page-break-before: always;
+        /* Ensure margins/padding on subsequent pages */
+        .page-content-wrapper {
+             padding-top: 15mm;
+             padding-bottom: 15mm;
         }
 
         .print-scale-reset {

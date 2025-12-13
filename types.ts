@@ -1,5 +1,5 @@
 
-export type TemplateType = 'modern' | 'classic' | 'minimalist' | 'professional' | 'creative' | 'executive';
+export type TemplateType = 'modern' | 'classic' | 'minimalist' | 'professional' | 'creative' | 'executive' | 'elegant' | 'tech' | 'compact' | 'timeline';
 
 export type FontFamily = 'sans' | 'serif' | 'mono' | 'lato' | 'roboto' | 'opensans' | 'robotoslab';
 export type FontSize = 'xs' | 'small' | 'medium' | 'large' | 'xl';
