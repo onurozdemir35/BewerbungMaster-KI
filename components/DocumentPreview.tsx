@@ -73,7 +73,7 @@ const DocumentPreview: React.FC<Props> = ({ type, resumeData, coverLetterData, f
   };
   const fontClass = getFontClass();
 
-  // SCALING - Tighter leading for compact pages
+  // SCALING
   const getRootFontSize = () => {
       switch(design.size) {
           case 'xs': return 'text-[10px] leading-[1.3]';
@@ -88,7 +88,7 @@ const DocumentPreview: React.FC<Props> = ({ type, resumeData, coverLetterData, f
   
   const themeStyle = { '--theme-color': design.color } as React.CSSProperties;
   
-  // UPDATED PADDING: Equal top and bottom (15mm)
+  // UPDATED PADDING
   const contentPadding = "px-[15mm] py-[15mm]"; 
 
   // PHOTO HANDLING
@@ -121,17 +121,18 @@ const DocumentPreview: React.FC<Props> = ({ type, resumeData, coverLetterData, f
       }
   };
 
-  // --- RESUME TEMPLATES (UPDATED PHOTO SIZES) ---
+  // --- RESUME TEMPLATES ---
+  // NOTE: Enforcing text-slate-800 or similar to prevent dark mode inheritance on the paper.
 
   // 1. MODERN
   const ModernResume = () => {
     const photo = getPhotoStyle();
     return (
-    <div className={`flex flex-col h-full text-gray-800`}>
+    <div className={`flex flex-col h-full text-slate-800`}>
         <header className={`bg-gray-50 ${contentPadding} pb-4 border-b-2 break-inside-avoid`} style={{ borderColor: 'var(--theme-color)' }}>
             <div className="flex justify-between items-start gap-4">
                 <div className="flex-1 pt-1">
-                    <h1 className="text-[2em] font-bold uppercase mb-0.5 leading-tight" style={{ color: 'var(--theme-color)' }}>{rData.personalInfo.fullName}</h1>
+                    <h1 className="text-[2em] font-bold uppercase mb-0.5 leading-tight text-slate-900" style={{ color: 'var(--theme-color)' }}>{rData.personalInfo.fullName}</h1>
                     <p className="text-[1em] text-gray-700 uppercase tracking-widest font-medium">{rData.personalInfo.jobTitle}</p>
                     <div className="flex flex-wrap gap-x-4 gap-y-1 mt-2 text-[0.85em] text-gray-600">
                         <div className="flex items-center gap-1.5"><Mail size="1em" className="text-[var(--theme-color)]"/> {rData.personalInfo.email}</div>
@@ -139,8 +140,8 @@ const DocumentPreview: React.FC<Props> = ({ type, resumeData, coverLetterData, f
                         <div className="flex items-center gap-1.5"><MapPin size="1em" className="text-[var(--theme-color)]"/> {rData.personalInfo.address}</div>
                     </div>
                 </div>
-                {/* Photo increased from w-20 to w-28 */}
-                {showPhoto && <div className={`w-28 h-36 ${photo.containerClass}`}>{pInfo.photoUrl && <img src={pInfo.photoUrl} style={photo.imgStyle}/>}{photo.overlay}</div>}
+                {/* Photo: Increased negative margin to -mt-6 to move higher */}
+                {showPhoto && <div className={`w-28 h-36 ${photo.containerClass} -mt-6`}>{pInfo.photoUrl && <img src={pInfo.photoUrl} style={photo.imgStyle}/>}{photo.overlay}</div>}
             </div>
         </header>
         <div className={`${contentPadding} pt-4 flex-1`}>
@@ -163,8 +164,8 @@ const DocumentPreview: React.FC<Props> = ({ type, resumeData, coverLetterData, f
                     <span>{rData.personalInfo.email} • {rData.personalInfo.phone}</span>
                 </div>
              </div>
-            {/* Photo increased from w-24 to w-32 */}
-            {showPhoto && <div className={`w-32 h-40 ${photo.containerClass}`}>{pInfo.photoUrl && <img src={pInfo.photoUrl} style={photo.imgStyle}/>}{photo.overlay}</div>}
+            {/* Photo: Increased negative margin to -mt-6 */}
+            {showPhoto && <div className={`w-32 h-40 ${photo.containerClass} -mt-6`}>{pInfo.photoUrl && <img src={pInfo.photoUrl} style={photo.imgStyle}/>}{photo.overlay}</div>}
         </header>
          <ResumeSections titleStyle={{ borderBottom: '1px solid #e5e7eb', paddingBottom: '0.15rem', color: '#374151', textTransform: 'uppercase', letterSpacing: '0.1em' }} layout="standard" />
     </div>
@@ -177,19 +178,19 @@ const DocumentPreview: React.FC<Props> = ({ type, resumeData, coverLetterData, f
      <div className={`h-full text-gray-800 ${contentPadding}`}>
         <div className="flex justify-between items-start border-b border-gray-900 pb-4 mb-6 gap-6 break-inside-avoid">
             <div className="flex-1">
-                 <h1 className="text-[2em] font-light uppercase tracking-[0.15em] mb-0.5">{rData.personalInfo.fullName}</h1>
+                 <h1 className="text-[2em] font-light uppercase tracking-[0.15em] mb-0.5 text-slate-900">{rData.personalInfo.fullName}</h1>
                  <p className="text-gray-500 uppercase tracking-widest text-[0.85em] font-medium">{rData.personalInfo.jobTitle}</p>
                  <div className="text-[0.8em] text-gray-400 uppercase tracking-wider leading-relaxed mt-2 font-mono">
                     <span>{rData.personalInfo.email} • {rData.personalInfo.phone} • {rData.personalInfo.address}</span>
                  </div>
             </div>
-             {/* Photo increased from w-20 to w-28 */}
-             {showPhoto && <div className={`w-28 h-28 flex-shrink-0 ${photo.containerClass}`}>{pInfo.photoUrl && <img src={pInfo.photoUrl} style={photo.imgStyle}/>}{photo.overlay}</div>}
+             {/* Photo: Increased negative margin to -mt-6 */}
+             {showPhoto && <div className={`w-28 h-28 flex-shrink-0 ${photo.containerClass} -mt-6`}>{pInfo.photoUrl && <img src={pInfo.photoUrl} style={photo.imgStyle}/>}{photo.overlay}</div>}
         </div>
         <div className="grid grid-cols-[1fr_3fr] gap-6">
              <div className="space-y-5">
-                 {rData.skills.length > 0 && (<section className="break-inside-avoid"><h3 className="font-bold uppercase text-[0.8em] tracking-widest mb-2 border-b border-gray-200 pb-1">Skills</h3><ul className="space-y-1 text-[0.9em]">{rData.skills.map(s => <li key={s.id} className="text-gray-700">{s.name}</li>)}</ul></section>)}
-                 {rData.languages.length > 0 && (<section className="break-inside-avoid"><h3 className="font-bold uppercase text-[0.8em] tracking-widest mb-2 border-b border-gray-200 pb-1">Sprachen</h3><ul className="space-y-1 text-[0.9em]">{rData.languages.map(l => <li key={l.id} className="text-gray-700">{l.name} <span className="text-gray-400 text-[0.85em] ml-1">{l.level}</span></li>)}</ul></section>)}
+                 {rData.skills.length > 0 && (<section className="break-inside-avoid"><h3 className="font-bold uppercase text-[0.8em] tracking-widest mb-2 border-b border-gray-200 pb-1 text-slate-800">Skills</h3><ul className="space-y-1 text-[0.9em]">{rData.skills.map(s => <li key={s.id} className="text-gray-700">{s.name}</li>)}</ul></section>)}
+                 {rData.languages.length > 0 && (<section className="break-inside-avoid"><h3 className="font-bold uppercase text-[0.8em] tracking-widest mb-2 border-b border-gray-200 pb-1 text-slate-800">Sprachen</h3><ul className="space-y-1 text-[0.9em]">{rData.languages.map(l => <li key={l.id} className="text-gray-700">{l.name} <span className="text-gray-400 text-[0.85em] ml-1">{l.level}</span></li>)}</ul></section>)}
              </div>
              <div><ResumeSections layout="clean" exclude={['skills','languages']} /></div>
         </div>
@@ -200,13 +201,13 @@ const DocumentPreview: React.FC<Props> = ({ type, resumeData, coverLetterData, f
   const ProfessionalResume = () => {
       const photo = getPhotoStyle();
       return (
-        <div className="h-full flex flex-col">
+        <div className="h-full flex flex-col text-slate-800">
             <header className="bg-slate-800 text-white p-6 flex items-center justify-between break-inside-avoid">
                 <div>
                     <h1 className="text-[2.2em] font-bold uppercase">{rData.personalInfo.fullName}</h1>
                     <p className="text-[1.1em] text-slate-300 font-light mt-0.5">{rData.personalInfo.jobTitle}</p>
                 </div>
-                 {/* Photo increased from w-20 to w-28 */}
+                 {/* Photo: -mt-2 is sufficient here as it is inside a padded container */}
                  {showPhoto && <div className={`w-28 h-28 rounded-full border-4 border-slate-700 ${photo.containerClass}`}>{pInfo.photoUrl && <img src={pInfo.photoUrl} style={photo.imgStyle}/>}{photo.overlay}</div>}
             </header>
             <div className={`${contentPadding} bg-white flex-1 grid grid-cols-[2fr_1fr] gap-6`}>
@@ -217,7 +218,7 @@ const DocumentPreview: React.FC<Props> = ({ type, resumeData, coverLetterData, f
                         <div className="flex items-center gap-2"><Phone size="1em"/> {rData.personalInfo.phone}</div>
                         <div className="flex items-center gap-2"><MapPin size="1em"/> {rData.personalInfo.address}</div>
                     </div>
-                    {rData.skills.length > 0 && <section className="break-inside-avoid"><h3 className="text-[0.95em] font-bold uppercase mb-2 text-slate-800">Kenntnisse</h3><div className="flex flex-wrap gap-1.5">{rData.skills.map(s => <span key={s.id} className="bg-slate-100 px-2 py-0.5 rounded text-[0.85em]">{s.name}</span>)}</div></section>}
+                    {rData.skills.length > 0 && <section className="break-inside-avoid"><h3 className="text-[0.95em] font-bold uppercase mb-2 text-slate-800">Kenntnisse</h3><div className="flex flex-wrap gap-1.5">{rData.skills.map(s => <span key={s.id} className="bg-slate-100 text-slate-800 px-2 py-0.5 rounded text-[0.85em]">{s.name}</span>)}</div></section>}
                     {rData.languages.length > 0 && <section className="break-inside-avoid"><h3 className="text-[0.95em] font-bold uppercase mb-2 text-slate-800">Sprachen</h3><ul className="space-y-0.5">{rData.languages.map(l => <li key={l.id} className="flex justify-between text-[0.85em]"><span>{l.name}</span><span className="text-gray-500">{l.level}</span></li>)}</ul></section>}
                  </div>
             </div>
@@ -229,10 +230,10 @@ const DocumentPreview: React.FC<Props> = ({ type, resumeData, coverLetterData, f
   const CreativeResume = () => {
       const photo = getPhotoStyle();
       return (
-          <div className={`h-full ${contentPadding} bg-white`}>
+          <div className={`h-full ${contentPadding} bg-white text-slate-800`}>
               <div className="flex gap-6 mb-6 break-inside-avoid">
-                   {/* Photo increased from w-28 to w-36 */}
-                   {showPhoto && <div className={`w-36 h-36 ${photo.containerClass} rounded-xl shadow-lg rotate-2`}>{pInfo.photoUrl && <img src={pInfo.photoUrl} style={photo.imgStyle}/>}{photo.overlay}</div>}
+                   {/* Photo: -mt-4 */}
+                   {showPhoto && <div className={`w-36 h-36 ${photo.containerClass} rounded-xl shadow-lg rotate-2 -mt-4`}>{pInfo.photoUrl && <img src={pInfo.photoUrl} style={photo.imgStyle}/>}{photo.overlay}</div>}
                    <div className="flex-1 pt-1">
                        <h1 className="text-[2.8em] font-black leading-none" style={{ color: 'var(--theme-color)' }}>{rData.personalInfo.fullName}</h1>
                        <div className="h-1.5 w-16 bg-black mt-1.5 mb-1.5"></div>
@@ -265,7 +266,7 @@ const DocumentPreview: React.FC<Props> = ({ type, resumeData, coverLetterData, f
   const ElegantResume = () => {
       const photo = getPhotoStyle();
       return (
-          <div className={`h-full ${contentPadding} flex flex-col items-center text-center`}>
+          <div className={`h-full ${contentPadding} flex flex-col items-center text-center text-slate-800`}>
                <header className="mb-6 w-full border-b border-gray-300 pb-5 break-inside-avoid">
                    <h1 className="text-[2.2em] font-serif italic mb-1" style={{ color: 'var(--theme-color)' }}>{rData.personalInfo.fullName}</h1>
                    <p className="text-[0.9em] uppercase tracking-[0.2em] text-gray-500 mb-3">{rData.personalInfo.jobTitle}</p>
@@ -274,8 +275,8 @@ const DocumentPreview: React.FC<Props> = ({ type, resumeData, coverLetterData, f
                        <span>{rData.personalInfo.email}</span>
                        <span>{rData.personalInfo.phone}</span>
                    </div>
-                   {/* Photo increased from w-28 to w-36 */}
-                   {showPhoto && <div className={`w-36 h-36 mx-auto mt-4 rounded-full border-4 border-white shadow-md ${photo.containerClass}`}>{pInfo.photoUrl && <img src={pInfo.photoUrl} style={photo.imgStyle}/>}{photo.overlay}</div>}
+                   {/* Photo: -mt-8 */}
+                   {showPhoto && <div className={`w-36 h-36 mx-auto -mt-8 rounded-full border-4 border-white shadow-md ${photo.containerClass}`}>{pInfo.photoUrl && <img src={pInfo.photoUrl} style={photo.imgStyle}/>}{photo.overlay}</div>}
                </header>
                <div className="w-full text-left">
                    <ResumeSections layout="centered-headers" titleStyle={{ textAlign: 'center', fontStyle: 'italic', borderBottom: '1px solid #ddd', paddingBottom: '0.25rem', marginBottom: '1rem', fontFamily: 'serif', fontSize: '1.1em' }} />
@@ -288,11 +289,11 @@ const DocumentPreview: React.FC<Props> = ({ type, resumeData, coverLetterData, f
   const TechResume = () => {
       const photo = getPhotoStyle();
       return (
-          <div className="h-full flex">
+          <div className="h-full flex text-slate-800">
                <aside className="w-[30%] bg-slate-900 text-white p-5 flex flex-col min-h-full print:bg-slate-900 print:text-white print-color-adjust-exact">
                    <div className="break-inside-avoid">
-                       {/* Photo increased from w-28 to w-36 */}
-                       {showPhoto && <div className={`w-36 h-36 mx-auto mb-5 rounded-xl border-2 border-slate-700 ${photo.containerClass}`}>{pInfo.photoUrl && <img src={pInfo.photoUrl} style={photo.imgStyle}/>}{photo.overlay}</div>}
+                       {/* Photo: -mt-2 inside panel */}
+                       {showPhoto && <div className={`w-36 h-36 mx-auto mb-5 rounded-xl border-2 border-slate-700 ${photo.containerClass} -mt-2`}>{pInfo.photoUrl && <img src={pInfo.photoUrl} style={photo.imgStyle}/>}{photo.overlay}</div>}
                        <h2 className="text-[1em] font-bold mb-5 text-center">{rData.personalInfo.fullName}</h2>
                        
                        <div className="space-y-1.5 text-[0.8em] text-slate-400 mb-6 font-mono">
@@ -326,7 +327,7 @@ const DocumentPreview: React.FC<Props> = ({ type, resumeData, coverLetterData, f
   const CompactResume = () => {
       const photo = getPhotoStyle();
       return (
-          <div className={`h-full ${contentPadding}`}>
+          <div className={`h-full ${contentPadding} text-slate-800`}>
               <header className="flex gap-4 border-b-4 border-gray-800 pb-3 mb-3 items-end break-inside-avoid">
                    <div className="flex-1">
                        <h1 className="text-[2em] font-bold uppercase leading-none">{rData.personalInfo.fullName}</h1>
@@ -336,8 +337,8 @@ const DocumentPreview: React.FC<Props> = ({ type, resumeData, coverLetterData, f
                            <span>{rData.personalInfo.email}</span>
                        </div>
                    </div>
-                   {/* Photo increased from w-16 to w-24 */}
-                   {showPhoto && <div className={`w-24 h-24 ${photo.containerClass}`}>{pInfo.photoUrl && <img src={pInfo.photoUrl} style={photo.imgStyle}/>}{photo.overlay}</div>}
+                   {/* Photo: -mt-6 */}
+                   {showPhoto && <div className={`w-24 h-24 ${photo.containerClass} -mt-6`}>{pInfo.photoUrl && <img src={pInfo.photoUrl} style={photo.imgStyle}/>}{photo.overlay}</div>}
               </header>
               <div className="grid grid-cols-2 gap-x-6 gap-y-3">
                   <div className="col-span-2"><ResumeSections layout="compact" include={['summary']} /></div>
@@ -355,10 +356,10 @@ const DocumentPreview: React.FC<Props> = ({ type, resumeData, coverLetterData, f
   const TimelineResume = () => {
       const photo = getPhotoStyle();
       return (
-          <div className={`h-full ${contentPadding}`}>
+          <div className={`h-full ${contentPadding} text-slate-800`}>
                <header className="flex flex-col items-center mb-6 break-inside-avoid">
-                   {/* Photo increased from w-28 to w-36 */}
-                   {showPhoto && <div className={`w-36 h-36 rounded-full mb-3 shadow-lg ${photo.containerClass}`}>{pInfo.photoUrl && <img src={pInfo.photoUrl} style={photo.imgStyle}/>}{photo.overlay}</div>}
+                   {/* Photo: -mt-6 */}
+                   {showPhoto && <div className={`w-36 h-36 rounded-full mb-3 shadow-lg ${photo.containerClass} -mt-6`}>{pInfo.photoUrl && <img src={pInfo.photoUrl} style={photo.imgStyle}/>}{photo.overlay}</div>}
                    <h1 className="text-[2em] font-bold uppercase tracking-widest">{rData.personalInfo.fullName}</h1>
                    <p className="text-[1em] text-gray-500 font-medium mt-0.5">{rData.personalInfo.jobTitle}</p>
                    <div className="mt-3 flex gap-4 text-[0.85em] border-t border-b border-gray-100 py-1.5 px-6">
@@ -398,7 +399,7 @@ const DocumentPreview: React.FC<Props> = ({ type, resumeData, coverLetterData, f
                       <section key="skills" className="mb-4 break-inside-avoid">
                           <h3 style={titleStyle} className="font-bold text-[1em] mb-2 uppercase tracking-wide">{getSectionTitle(secId)}</h3>
                           <div className="flex flex-wrap gap-1.5">
-                              {rData.skills.map(s => <span key={s.id} className="bg-gray-100 px-2 py-0.5 rounded text-[0.85em] font-medium border border-gray-200">{s.name} {layout !== 'compact' && `(${s.level}/5)`}</span>)}
+                              {rData.skills.map(s => <span key={s.id} className="bg-gray-100 text-slate-800 px-2 py-0.5 rounded text-[0.85em] font-medium border border-gray-200">{s.name} {layout !== 'compact' && `(${s.level}/5)`}</span>)}
                           </div>
                       </section>
                   )
@@ -455,7 +456,7 @@ const DocumentPreview: React.FC<Props> = ({ type, resumeData, coverLetterData, f
                                   <div key={item.id} className="break-inside-avoid">
                                        <div className="flex justify-between items-baseline mb-0.5">
                                            <h4 className="font-bold text-[1em]" style={{color: layout === 'clean' ? 'black' : 'inherit'}}>{item.position || item.degree || item.title}</h4>
-                                           <span className="text-[0.85em] text-gray-500 font-medium min-w-[90px] text-right">{item.startDate ? `${item.startDate} – ${item.current ? 'Heute' : item.endDate}` : item.dateStr}</span>
+                                           <span className="text-gray-500 font-medium min-w-[90px] text-right text-[0.85em]">{item.startDate ? `${item.startDate} – ${item.current ? 'Heute' : item.endDate}` : item.dateStr}</span>
                                        </div>
                                        <div className="text-[0.9em] text-gray-700 font-medium mb-0.5 italic">{item.company || item.institution || item.subtitle} {item.location && `| ${item.location}`}</div>
                                        {item.description && <p className="text-[0.9em] leading-snug text-justify text-gray-800" style={{whiteSpace: 'pre-line'}}>{item.description}</p>}
@@ -471,24 +472,30 @@ const DocumentPreview: React.FC<Props> = ({ type, resumeData, coverLetterData, f
       )
   }
 
-  // --- COVER LETTER TEMPLATE (COMPACT & IDEAL SPACING) ---
+  // --- COVER LETTER TEMPLATE ---
   const CoverLetterTemplate = () => {
     return (
-      <div className={`h-full text-gray-900 ${contentPadding} flex flex-col relative`}>
-         {/* HEADER */}
-         <header className="border-b border-gray-200 pb-5 mb-8 flex justify-between items-start break-inside-avoid">
+      <div className={`h-full text-slate-900 ${contentPadding} flex flex-col relative`}>
+         {/* HEADER - ADDRESS BLOCK - Updated to be simpler and proportionate */}
+         <header className="border-b border-gray-200 pb-5 mb-6 flex justify-between items-start break-inside-avoid">
              <div className="pt-1">
-                <h1 className="font-bold text-[1.4em] uppercase tracking-wide" style={{ color: 'var(--theme-color)' }}>{clData.senderInfo.fullName}</h1>
-                <p className="text-[0.9em] text-gray-500 mt-0.5 font-medium">{clData.senderInfo.jobTitle}</p>
-                <div className="text-[0.8em] text-gray-500 leading-snug mt-2 font-mono">
-                    <p>{clData.senderInfo.address}</p>
-                    <p>{clData.senderInfo.phone} • {clData.senderInfo.email}</p>
+                {/* REMOVED LARGE NAME HEADER */}
+                {/* Standard Address Block Style */}
+                <div className="text-base text-slate-800 font-medium">
+                    {clData.senderInfo.fullName}
                 </div>
+                <div className="text-[0.9em] text-gray-600 mt-1">
+                    {clData.senderInfo.address}
+                </div>
+                <div className="text-[0.9em] text-gray-600 mt-1">
+                    {clData.senderInfo.phone} • {clData.senderInfo.email}
+                </div>
+                {clData.senderInfo.jobTitle && <div className="text-[0.9em] text-[var(--theme-color)] mt-2 font-medium">{clData.senderInfo.jobTitle}</div>}
              </div>
          </header>
 
-         {/* RECIPIENT - Reduced space */}
-         <section className="mb-8 text-[0.9em] leading-snug ml-1 break-inside-avoid">
+         {/* RECIPIENT */}
+         <section className="mb-6 text-[0.9em] leading-snug ml-1 break-inside-avoid">
              <p className="font-bold">{clData.recipientCompany}</p>
              <p>{clData.recipientName}</p>
              <p className="whitespace-pre-line">{clData.recipientAddress}</p>
@@ -504,19 +511,20 @@ const DocumentPreview: React.FC<Props> = ({ type, resumeData, coverLetterData, f
             {clData.subject}
          </div>
 
-         {/* CONTENT - Reduced line height to leading-6 (1.5rem) or leading-relaxed (1.625) instead of leading-7 (1.75) */}
-         <div className={`text-gray-800 leading-relaxed text-justify whitespace-pre-line`}>
+         {/* CONTENT */}
+         <div className={`text-slate-800 leading-snug text-justify whitespace-pre-line`}>
             {clData.content}
             <div className="mt-8 mb-4 break-inside-avoid">
-                <p className="mb-4">Mit freundlichen Grüßen,</p>
-                {clData.senderInfo.signatureUrl ? (
+                {/* Signature Image */}
+                {clData.senderInfo.signatureUrl && (
                     <img src={clData.senderInfo.signatureUrl} alt="Unterschrift" className="h-12 object-contain -ml-2 mb-1" />
-                ) : null}
+                )}
+                {/* Name below signature */}
                 <p>{clData.senderInfo.fullName}</p>
             </div>
          </div>
 
-         {/* FOOTER - Attachments */}
+         {/* FOOTER */}
          <div className="mt-auto pt-6 border-t border-gray-100 text-[0.8em] text-gray-400 break-inside-avoid">
              <strong>Anlagen:</strong> Lebenslauf, Zeugnisse
          </div>
@@ -524,10 +532,11 @@ const DocumentPreview: React.FC<Props> = ({ type, resumeData, coverLetterData, f
   )};
 
   return (
-    <div className="document-viewer" style={themeStyle}>
+    // Ensure text color is forced to slate-900 (blackish) so Dark Mode in the parent doesn't bleed into the paper
+    <div className="document-viewer text-slate-900" style={themeStyle}>
       {/* Wrapper receives font class and root font size */}
       {type !== 'folder' && (
-          <div className={`A4-page ${fontClass} ${rootFontSize}`}>
+          <div className={`A4-page bg-white ${fontClass} ${rootFontSize}`}>
             {type === 'resume' && template === 'modern' && <ModernResume />}
             {type === 'resume' && template === 'classic' && <ClassicResume />}
             {type === 'resume' && template === 'minimalist' && <MinimalistResume />}

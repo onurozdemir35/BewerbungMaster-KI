@@ -1,12 +1,20 @@
+
 import { Document, Packer, Paragraph, TextRun, HeadingLevel, AlignmentType, Table, TableRow, TableCell, WidthType, BorderStyle } from "docx";
 import saveAs from "file-saver";
 import { ResumeData, CoverLetterData } from "../types";
 
-// Helper for standard spacing
-const createSpacer = () => new Paragraph({ text: "", spacing: { after: 200 } });
+// Helper for invisible borders
+const noBorder = {
+    top: { style: BorderStyle.NONE, size: 0, color: "auto" },
+    bottom: { style: BorderStyle.NONE, size: 0, color: "auto" },
+    left: { style: BorderStyle.NONE, size: 0, color: "auto" },
+    right: { style: BorderStyle.NONE, size: 0, color: "auto" },
+    insideHorizontal: { style: BorderStyle.NONE, size: 0, color: "auto" },
+    insideVertical: { style: BorderStyle.NONE, size: 0, color: "auto" },
+};
 
 export const exportResumeToWord = async (data: ResumeData) => {
-  const sections: Paragraph[] = [];
+  const sections: (Paragraph | Table)[] = [];
 
   // 1. Header
   sections.push(
@@ -14,22 +22,33 @@ export const exportResumeToWord = async (data: ResumeData) => {
       text: data.personalInfo.fullName,
       heading: HeadingLevel.TITLE,
       alignment: AlignmentType.CENTER,
-      spacing: { after: 200 },
+      spacing: { after: 100 },
     }),
     new Paragraph({
       children: [
-        new TextRun({ text: `${data.personalInfo.jobTitle} | `, bold: true }),
-        new TextRun(`${data.personalInfo.email} | ${data.personalInfo.phone}`),
+        new TextRun({ text: `${data.personalInfo.jobTitle}`, bold: true, size: 24 }),
       ],
       alignment: AlignmentType.CENTER,
       spacing: { after: 100 },
     }),
     new Paragraph({
-      text: data.personalInfo.address,
+      children: [
+        new TextRun({ text: `${data.personalInfo.email} | ${data.personalInfo.phone} | ${data.personalInfo.address}` }),
+      ],
       alignment: AlignmentType.CENTER,
       spacing: { after: 400 },
     })
   );
+
+  // Helper to process descriptions with newlines
+  const createDescriptionParagraphs = (text: string) => {
+      if (!text) return [];
+      return text.split('\n').map(line => new Paragraph({
+          text: line,
+          spacing: { after: 60 }, // Slight spacing between bullet points/lines
+          indent: { left: 200 } // Slight indent for visual hierarchy
+      }));
+  };
 
   // 2. Dynamic Sections based on order
   data.sectionOrder.forEach(secId => {
@@ -39,12 +58,12 @@ export const exportResumeToWord = async (data: ResumeData) => {
             new Paragraph({
               text: "PROFIL",
               heading: HeadingLevel.HEADING_2,
-              border: { bottom: { color: "auto", space: 1, style: BorderStyle.SINGLE, size: 6 } },
-              spacing: { after: 200 },
+              border: { bottom: { color: "000000", space: 1, style: BorderStyle.SINGLE, size: 6 } },
+              spacing: { before: 200, after: 200 },
             }),
             new Paragraph({
               text: data.summary,
-              spacing: { after: 400 },
+              spacing: { after: 300 },
             })
           );
       }
@@ -55,32 +74,57 @@ export const exportResumeToWord = async (data: ResumeData) => {
             new Paragraph({
               text: "BERUFSERFAHRUNG",
               heading: HeadingLevel.HEADING_2,
-              border: { bottom: { color: "auto", space: 1, style: BorderStyle.SINGLE, size: 6 } },
-              spacing: { after: 200 },
+              border: { bottom: { color: "000000", space: 1, style: BorderStyle.SINGLE, size: 6 } },
+              spacing: { before: 300, after: 200 },
             })
           );
+          
           data.experience.forEach(exp => {
+            // We use a table for layout to ensure the Date stays right and Title stays left without mixing
+            const row = new TableRow({
+                children: [
+                    // Left Column: Position, Company, Location
+                    new TableCell({
+                        width: { size: 75, type: WidthType.PERCENTAGE },
+                        borders: noBorder,
+                        children: [
+                            new Paragraph({
+                                children: [new TextRun({ text: exp.position, bold: true, size: 22 })],
+                            }),
+                            new Paragraph({
+                                children: [new TextRun({ text: `${exp.company}, ${exp.location}`, italics: true })],
+                                spacing: { after: 100 }
+                            })
+                        ],
+                    }),
+                    // Right Column: Date
+                    new TableCell({
+                        width: { size: 25, type: WidthType.PERCENTAGE },
+                        borders: noBorder,
+                        children: [
+                            new Paragraph({
+                                text: `${exp.startDate} - ${exp.current ? 'Heute' : exp.endDate}`,
+                                alignment: AlignmentType.RIGHT,
+                                run: { bold: true }
+                            })
+                        ],
+                    }),
+                ],
+            });
+
             sections.push(
-                new Paragraph({
-                  children: [
-                    new TextRun({ text: exp.position, bold: true, size: 28 }),
-                  ],
-                }),
-                new Paragraph({
-                  children: [
-                    new TextRun({ text: exp.company, italics: true }),
-                    new TextRun({ text: `  |  ${exp.location}` }),
-                    new TextRun({ text: `\t${exp.startDate} - ${exp.current ? 'Heute' : exp.endDate}`, bold: true }),
-                  ],
-                  tabStops: [
-                    { type: "right", position: 9000 }
-                  ]
-                }),
-                new Paragraph({
-                  text: exp.description,
-                  spacing: { before: 100, after: 300 },
+                new Table({
+                    rows: [row],
+                    width: { size: 100, type: WidthType.PERCENTAGE },
+                    borders: noBorder,
                 })
             );
+
+            // Description outside the table row to allow full width and proper spacing
+            sections.push(...createDescriptionParagraphs(exp.description));
+            
+            // Spacer
+            sections.push(new Paragraph({ text: "", spacing: { after: 200 } }));
           });
       }
 
@@ -90,28 +134,53 @@ export const exportResumeToWord = async (data: ResumeData) => {
             new Paragraph({
               text: "AUSBILDUNG",
               heading: HeadingLevel.HEADING_2,
-              border: { bottom: { color: "auto", space: 1, style: BorderStyle.SINGLE, size: 6 } },
-              spacing: { before: 200, after: 200 },
+              border: { bottom: { color: "000000", space: 1, style: BorderStyle.SINGLE, size: 6 } },
+              spacing: { before: 300, after: 200 },
             })
           );
+          
           data.education.forEach(edu => {
-             sections.push(
-                new Paragraph({
-                  children: [
-                    new TextRun({ text: edu.degree, bold: true, size: 28 }),
-                  ],
-                }),
-                new Paragraph({
-                  children: [
-                    new TextRun({ text: edu.institution, italics: true }),
-                    new TextRun({ text: `\t${edu.startDate} - ${edu.endDate}`, bold: true }),
-                  ],
-                  tabStops: [
-                    { type: "right", position: 9000 }
-                  ]
-                }),
-                ...(edu.description ? [new Paragraph({ text: edu.description, spacing: { after: 200 } })] : [createSpacer()])
-             );
+             const row = new TableRow({
+                children: [
+                    new TableCell({
+                        width: { size: 75, type: WidthType.PERCENTAGE },
+                        borders: noBorder,
+                        children: [
+                            new Paragraph({
+                                children: [new TextRun({ text: edu.degree, bold: true, size: 22 })],
+                            }),
+                            new Paragraph({
+                                children: [new TextRun({ text: edu.institution, italics: true })],
+                                spacing: { after: 100 }
+                            })
+                        ],
+                    }),
+                    new TableCell({
+                        width: { size: 25, type: WidthType.PERCENTAGE },
+                        borders: noBorder,
+                        children: [
+                            new Paragraph({
+                                text: `${edu.startDate} - ${edu.endDate}`,
+                                alignment: AlignmentType.RIGHT,
+                                run: { bold: true }
+                            })
+                        ],
+                    }),
+                ],
+            });
+
+            sections.push(
+                new Table({
+                    rows: [row],
+                    width: { size: 100, type: WidthType.PERCENTAGE },
+                    borders: noBorder,
+                })
+            );
+
+            if (edu.description) {
+                sections.push(...createDescriptionParagraphs(edu.description));
+            }
+            sections.push(new Paragraph({ text: "", spacing: { after: 200 } }));
           });
       }
 
@@ -121,8 +190,8 @@ export const exportResumeToWord = async (data: ResumeData) => {
             new Paragraph({
                 text: "KENNTNISSE",
                 heading: HeadingLevel.HEADING_2,
-                border: { bottom: { color: "auto", space: 1, style: BorderStyle.SINGLE, size: 6 } },
-                spacing: { before: 200, after: 200 },
+                border: { bottom: { color: "000000", space: 1, style: BorderStyle.SINGLE, size: 6 } },
+                spacing: { before: 300, after: 200 },
             }),
             new Paragraph({
                 children: [
@@ -139,8 +208,8 @@ export const exportResumeToWord = async (data: ResumeData) => {
             new Paragraph({
                 text: "SPRACHEN",
                 heading: HeadingLevel.HEADING_2,
-                border: { bottom: { color: "auto", space: 1, style: BorderStyle.SINGLE, size: 6 } },
-                spacing: { before: 200, after: 200 },
+                border: { bottom: { color: "000000", space: 1, style: BorderStyle.SINGLE, size: 6 } },
+                spacing: { before: 300, after: 200 },
             }),
             new Paragraph({
                 children: [
@@ -158,31 +227,52 @@ export const exportResumeToWord = async (data: ResumeData) => {
             new Paragraph({
               text: custom.title.toUpperCase(),
               heading: HeadingLevel.HEADING_2,
-              border: { bottom: { color: "auto", space: 1, style: BorderStyle.SINGLE, size: 6 } },
-              spacing: { before: 200, after: 200 },
+              border: { bottom: { color: "000000", space: 1, style: BorderStyle.SINGLE, size: 6 } },
+              spacing: { before: 300, after: 200 },
             })
          );
          custom.items.forEach(item => {
+            const row = new TableRow({
+                children: [
+                    new TableCell({
+                        width: { size: 75, type: WidthType.PERCENTAGE },
+                        borders: noBorder,
+                        children: [
+                            new Paragraph({
+                                children: [new TextRun({ text: item.title, bold: true, size: 22 })],
+                            }),
+                            new Paragraph({
+                                children: [new TextRun({ text: item.subtitle, italics: true })],
+                                spacing: { after: 100 }
+                            })
+                        ],
+                    }),
+                    new TableCell({
+                        width: { size: 25, type: WidthType.PERCENTAGE },
+                        borders: noBorder,
+                        children: [
+                            new Paragraph({
+                                text: item.dateStr,
+                                alignment: AlignmentType.RIGHT,
+                                run: { bold: true }
+                            })
+                        ],
+                    }),
+                ],
+            });
+
             sections.push(
-               new Paragraph({
-                children: [
-                  new TextRun({ text: item.title, bold: true, size: 28 }),
-                ],
-              }),
-              new Paragraph({
-                children: [
-                  new TextRun({ text: item.subtitle, italics: true }),
-                  new TextRun({ text: `\t${item.dateStr}`, bold: true }),
-                ],
-                tabStops: [
-                  { type: "right", position: 9000 }
-                ]
-              }),
-              new Paragraph({
-                text: item.description,
-                spacing: { before: 100, after: 300 },
-              })
+                new Table({
+                    rows: [row],
+                    width: { size: 100, type: WidthType.PERCENTAGE },
+                    borders: noBorder,
+                })
             );
+
+            if (item.description) {
+                 sections.push(...createDescriptionParagraphs(item.description));
+            }
+            sections.push(new Paragraph({ text: "", spacing: { after: 200 } }));
          });
       }
   });
@@ -191,7 +281,16 @@ export const exportResumeToWord = async (data: ResumeData) => {
   const doc = new Document({
     sections: [
       {
-        properties: {},
+        properties: {
+             page: {
+                margin: {
+                    top: 1000, // approx 1.7cm
+                    bottom: 1000,
+                    left: 1200, // approx 2cm
+                    right: 1200,
+                },
+            },
+        },
         children: sections,
       },
     ],
@@ -205,31 +304,44 @@ export const exportCoverLetterToWord = async (data: CoverLetterData) => {
   const doc = new Document({
     sections: [
       {
-        properties: {},
+        properties: {
+             page: {
+                margin: {
+                    top: 1440, // 2.54cm
+                    bottom: 1440,
+                    left: 1440,
+                    right: 1440,
+                },
+            },
+        },
         children: [
             // Sender Info
             new Paragraph({
                 children: [
-                    new TextRun({ text: data.senderInfo.fullName, bold: true })
+                    new TextRun({ text: data.senderInfo.fullName, bold: true, size: 28 })
                 ],
                 alignment: AlignmentType.RIGHT,
             }),
             new Paragraph({
-                text: `${data.senderInfo.address}\n${data.senderInfo.email} | ${data.senderInfo.phone}`,
+                text: `${data.senderInfo.address}`,
+                alignment: AlignmentType.RIGHT,
+            }),
+            new Paragraph({
+                text: `${data.senderInfo.email} | ${data.senderInfo.phone}`,
                 alignment: AlignmentType.RIGHT,
                 spacing: { after: 600 }
             }),
 
             // Recipient Info
-            new Paragraph({ text: data.recipientCompany }),
+            new Paragraph({ text: data.recipientCompany, spacing: { before: 200 } }),
             new Paragraph({ text: data.recipientName }),
-            new Paragraph({ text: data.recipientAddress, spacing: { after: 400 } }),
-
+            ...data.recipientAddress.split('\n').map(line => new Paragraph({ text: line })),
+            
             // Date (Dynamic today)
             new Paragraph({
                 text: `${data.senderInfo.birthPlace || 'Berlin'}, ${new Date().toLocaleDateString('de-DE')}`,
                 alignment: AlignmentType.RIGHT,
-                spacing: { after: 400 }
+                spacing: { before: 400, after: 400 }
             }),
 
             // Subject
@@ -237,21 +349,20 @@ export const exportCoverLetterToWord = async (data: CoverLetterData) => {
                 children: [
                     new TextRun({ text: data.subject, bold: true })
                 ],
-                heading: HeadingLevel.HEADING_3,
-                spacing: { after: 400 }
+                spacing: { after: 300 }
             }),
 
-            // Content (Split by newline to respect paragraphs)
+            // Content
             ...data.content.split('\n').map(line => new Paragraph({
                 text: line,
-                spacing: { after: 100 }
+                spacing: { after: 120 } // Slightly tighter line spacing for paragraphs
             })),
             
              new Paragraph({
                 children: [
-                    new TextRun({ text: "Anlagen", color: "808080" })
+                    new TextRun({ text: "Anlagen: Lebenslauf, Zeugnisse", color: "666666" })
                 ],
-                spacing: { before: 600 },
+                spacing: { before: 800 },
             }),
         ],
       },

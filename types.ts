@@ -159,9 +159,9 @@ export const DATA_SCIENTIST_RESUME: ResumeData = {
   title: 'Data Scientist (Beispiel)',
   lastModified: Date.now(),
   personalInfo: {
-    fullName: 'Dr. Julia Daten',
+    fullName: 'Onur Özdemir',
     jobTitle: 'Senior Data Scientist',
-    email: 'julia.daten@example.com',
+    email: 'onur.oezdemir@example.com',
     phone: '+49 151 98765432',
     address: 'Lindenstraße 42, 10115 Berlin',
     birthDate: '1988-03-15',
@@ -284,7 +284,7 @@ Gerne stelle ich mich Ihnen in einem persönlichen Gespräch vor und freue mich 
 
 Mit freundlichen Grüßen,
 
-Dr. Julia Daten`
+Onur Özdemir`
 };
 
 // 2. Web Developer (Standard)
