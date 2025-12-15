@@ -145,7 +145,7 @@ const DocumentPreview: React.FC<Props> = ({ type, resumeData, coverLetterData, f
             </div>
         </header>
         <div className={`${contentPadding} pt-4 flex-1`}>
-             <ResumeSections titleStyle={{ color: 'var(--theme-color)', borderBottom: '1px solid var(--theme-color)' }} layout="standard" />
+             <ResumeSections titleStyle={{ color: 'var(--theme-color)', borderBottom: '1px solid var(--theme-color)', paddingBottom: '0.2rem', marginBottom: '0.6rem' }} layout="standard" />
         </div>
     </div>
   )};
@@ -167,7 +167,7 @@ const DocumentPreview: React.FC<Props> = ({ type, resumeData, coverLetterData, f
             {/* Photo: Increased negative margin to -mt-6 */}
             {showPhoto && <div className={`w-32 h-40 ${photo.containerClass} -mt-6`}>{pInfo.photoUrl && <img src={pInfo.photoUrl} style={photo.imgStyle}/>}{photo.overlay}</div>}
         </header>
-         <ResumeSections titleStyle={{ borderBottom: '1px solid #e5e7eb', paddingBottom: '0.15rem', color: '#374151', textTransform: 'uppercase', letterSpacing: '0.1em' }} layout="standard" />
+         <ResumeSections titleStyle={{ borderBottom: '1px solid #e5e7eb', paddingBottom: '0.25rem', marginBottom: '0.5rem', color: '#374151', textTransform: 'uppercase', letterSpacing: '0.1em' }} layout="standard" />
     </div>
   )};
 
@@ -211,7 +211,7 @@ const DocumentPreview: React.FC<Props> = ({ type, resumeData, coverLetterData, f
                  {showPhoto && <div className={`w-28 h-28 rounded-full border-4 border-slate-700 ${photo.containerClass}`}>{pInfo.photoUrl && <img src={pInfo.photoUrl} style={photo.imgStyle}/>}{photo.overlay}</div>}
             </header>
             <div className={`${contentPadding} bg-white flex-1 grid grid-cols-[2fr_1fr] gap-6`}>
-                 <div className="border-r border-gray-100 pr-5"><ResumeSections layout="standard" exclude={['skills','languages']} titleStyle={{ color: 'var(--theme-color)', textTransform: 'uppercase', fontWeight: 'bold' }} /></div>
+                 <div className="border-r border-gray-100 pr-5"><ResumeSections layout="standard" exclude={['skills','languages']} titleStyle={{ color: 'var(--theme-color)', textTransform: 'uppercase', fontWeight: 'bold', paddingBottom: '0.2rem', marginBottom: '0.5rem', borderBottom: '1px solid #e5e7eb' }} /></div>
                  <div className="space-y-5">
                     <div className="text-[0.85em] space-y-1.5 text-gray-600 mb-6 break-inside-avoid">
                         <div className="flex items-center gap-2"><Mail size="1em"/> {rData.personalInfo.email}</div>
@@ -317,7 +317,7 @@ const DocumentPreview: React.FC<Props> = ({ type, resumeData, coverLetterData, f
                        <h1 className="text-[2.2em] font-bold leading-none mb-1" style={{color: 'var(--theme-color)'}}>{rData.personalInfo.jobTitle}</h1>
                        <div className="h-1 w-16 bg-gray-200 mb-6"></div>
                    </div>
-                   <ResumeSections layout="standard" exclude={['skills','languages']} titleStyle={{ color: 'var(--theme-color)', fontWeight: 'bold', textTransform: 'uppercase', letterSpacing: '1px' }} />
+                   <ResumeSections layout="standard" exclude={['skills','languages']} titleStyle={{ color: 'var(--theme-color)', fontWeight: 'bold', textTransform: 'uppercase', letterSpacing: '1px', borderBottom: '1px solid #e5e7eb', paddingBottom: '0.2rem', marginBottom: '0.5rem' }} />
                </main>
           </div>
       )
@@ -342,10 +342,10 @@ const DocumentPreview: React.FC<Props> = ({ type, resumeData, coverLetterData, f
               </header>
               <div className="grid grid-cols-2 gap-x-6 gap-y-3">
                   <div className="col-span-2"><ResumeSections layout="compact" include={['summary']} /></div>
-                  <div className="col-span-1"><ResumeSections layout="compact" include={['experience']} titleStyle={{backgroundColor: '#eee', padding: '1px 4px', fontWeight: 'bold', fontSize: '0.9em'}} /></div>
+                  <div className="col-span-1"><ResumeSections layout="compact" include={['experience']} titleStyle={{backgroundColor: '#eee', padding: '1px 4px', fontWeight: 'bold', fontSize: '0.9em', marginBottom: '0.5rem'}} /></div>
                   <div className="col-span-1 space-y-3">
-                      <ResumeSections layout="compact" include={['education']} titleStyle={{backgroundColor: '#eee', padding: '1px 4px', fontWeight: 'bold', fontSize: '0.9em'}} />
-                      <ResumeSections layout="compact" include={['skills', 'languages']} titleStyle={{backgroundColor: '#eee', padding: '1px 4px', fontWeight: 'bold', fontSize: '0.9em'}} />
+                      <ResumeSections layout="compact" include={['education']} titleStyle={{backgroundColor: '#eee', padding: '1px 4px', fontWeight: 'bold', fontSize: '0.9em', marginBottom: '0.5rem'}} />
+                      <ResumeSections layout="compact" include={['skills', 'languages']} titleStyle={{backgroundColor: '#eee', padding: '1px 4px', fontWeight: 'bold', fontSize: '0.9em', marginBottom: '0.5rem'}} />
                   </div>
               </div>
           </div>
@@ -389,7 +389,7 @@ const DocumentPreview: React.FC<Props> = ({ type, resumeData, coverLetterData, f
               if (secId === 'summary' && rData.summary) {
                   return (
                       <section key="summary" className="mb-4 break-inside-avoid">
-                          <h3 style={titleStyle} className="font-bold text-[1em] mb-1.5 uppercase tracking-wide">{getSectionTitle(secId)}</h3>
+                          <h3 style={titleStyle} className="font-bold text-[1em] uppercase tracking-wide">{getSectionTitle(secId)}</h3>
                           <p className="text-justify leading-snug">{rData.summary}</p>
                       </section>
                   )
@@ -397,7 +397,7 @@ const DocumentPreview: React.FC<Props> = ({ type, resumeData, coverLetterData, f
               if (secId === 'skills' && rData.skills.length > 0) {
                   return (
                       <section key="skills" className="mb-4 break-inside-avoid">
-                          <h3 style={titleStyle} className="font-bold text-[1em] mb-2 uppercase tracking-wide">{getSectionTitle(secId)}</h3>
+                          <h3 style={titleStyle} className="font-bold text-[1em] uppercase tracking-wide">{getSectionTitle(secId)}</h3>
                           <div className="flex flex-wrap gap-1.5">
                               {rData.skills.map(s => <span key={s.id} className="bg-gray-100 text-slate-800 px-2 py-0.5 rounded text-[0.85em] font-medium border border-gray-200">{s.name} {layout !== 'compact' && `(${s.level}/5)`}</span>)}
                           </div>
@@ -407,7 +407,7 @@ const DocumentPreview: React.FC<Props> = ({ type, resumeData, coverLetterData, f
               if (secId === 'languages' && rData.languages.length > 0) {
                    return (
                       <section key="languages" className="mb-4 break-inside-avoid">
-                          <h3 style={titleStyle} className="font-bold text-[1em] mb-2 uppercase tracking-wide">{getSectionTitle(secId)}</h3>
+                          <h3 style={titleStyle} className="font-bold text-[1em] uppercase tracking-wide">{getSectionTitle(secId)}</h3>
                           <div className="grid grid-cols-2 gap-1.5">
                               {rData.languages.map(l => <div key={l.id} className="text-[0.9em] font-medium">{l.name} <span className="text-gray-500 font-normal ml-1">({l.level})</span></div>)}
                           </div>
@@ -450,7 +450,7 @@ const DocumentPreview: React.FC<Props> = ({ type, resumeData, coverLetterData, f
 
                   return (
                       <section key={secId} className="mb-4">
-                          <h3 style={titleStyle} className="font-bold text-[1em] mb-3 uppercase tracking-wide break-inside-avoid">{title}</h3>
+                          <h3 style={titleStyle} className="font-bold text-[1em] uppercase tracking-wide break-inside-avoid">{title}</h3>
                           <div className="space-y-3">
                               {items.map((item:any) => (
                                   <div key={item.id} className="break-inside-avoid">

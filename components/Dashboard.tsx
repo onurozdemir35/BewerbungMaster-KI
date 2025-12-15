@@ -4,6 +4,7 @@ import { ResumeData, CoverLetterData, ApplicationFolder, SavedJob, JobPortal, At
 import { FileText, Plus, Trash2, Copy, Clock, Briefcase, Settings, Download, Upload, PieChart, ShieldAlert, FileOutput, CheckCircle, Lightbulb, TrendingUp, History, FolderOpen, LayoutDashboard, Search, Eye, X, ExternalLink, Bookmark, Linkedin, Globe, Building2, MapPin, Paperclip, File, Edit2, Calendar, User, CreditCard, Shield, Languages, Moon, Lock, ChevronLeft, ChevronRight, Filter, Save, AlertTriangle, Loader2 } from 'lucide-react';
 import DocumentPreview from './DocumentPreview';
 import saveAs from 'file-saver';
+import { findJobsWithAI } from '../services/geminiService'; // Import new service
 
 interface DashboardProps {
   resumes: ResumeData[];
@@ -67,10 +68,10 @@ const translations = {
         newPass: 'Neues Passwort',
         passChanged: 'Passwort erfolgreich geändert',
         jobSearch: 'Jobsuche',
-        searchPlaceholder: 'Jobtitel, Kenntnisse oder Firma',
-        locationPlaceholder: 'Ort oder Remote',
+        searchPlaceholder: 'Jobtitel (z.B. Marketing Manager)',
+        locationPlaceholder: 'Ort (z.B. Berlin)',
         findJobs: 'Jobs finden',
-        searching: 'Suche Jobs...',
+        searching: 'Suche echte Stellenanzeigen...',
         noResults: 'Keine Jobs gefunden.',
         saveToNotes: 'Job speichern',
         resetConfirmTitle: 'Bestätigung erforderlich',
@@ -120,15 +121,15 @@ const translations = {
         newPass: 'New Password',
         passChanged: 'Password changed successfully',
         jobSearch: 'Job Search',
-        searchPlaceholder: 'Job title, skills, or company',
-        locationPlaceholder: 'City or Remote',
+        searchPlaceholder: 'Job title (e.g. Marketing Manager)',
+        locationPlaceholder: 'City (e.g. Berlin)',
         findJobs: 'Find Jobs',
-        searching: 'Searching jobs...',
+        searching: 'Searching real job listings...',
         noResults: 'No jobs found.',
         saveToNotes: 'Save Job',
         resetConfirmTitle: 'Confirmation Required',
         resetConfirmDesc: 'This action will irreversibly delete all your data. Please type "DELETE" below to continue.',
-        verifyDelete: 'LÖSCHEN', // Using German as internal logic check usually, but keeping display separate
+        verifyDelete: 'LÖSCHEN', 
         verifyDeleteEn: 'DELETE'
     }
 };
@@ -142,27 +143,6 @@ const GERMAN_PORTALS: JobPortal[] = [
     { id: 'arbeitsagentur', name: 'Arbeitsagentur', url: 'https://www.arbeitsagentur.de/jobsuche/', color: '#e3000f', iconType: 'arbeitsagentur' },
     { id: 'meinestadt', name: 'meinestadt.de', url: 'https://jobs.meinestadt.de', color: '#f39200', iconType: 'generic' },
 ];
-
-// MOCK JOB DATA GENERATOR
-const generateMockJobs = (count: number) => {
-    const titles = ["Frontend Developer", "Backend Engineer", "Data Scientist", "Product Manager", "UX Designer", "DevOps Engineer", "Marketing Manager", "Office Manager"];
-    const companies = ["TechCorp GmbH", "Innovate Berlin", "Global Systems AG", "StartUp Hero", "WebStudio 24", "Cloud Nine Solutions"];
-    const locations = ["Berlin", "München", "Hamburg", "Köln", "Remote", "Frankfurt", "Stuttgart"];
-    const types = ["Vollzeit", "Teilzeit", "Freelance"];
-    
-    return Array.from({ length: count }).map((_, i) => ({
-        id: `mock-${i}`,
-        title: titles[Math.floor(Math.random() * titles.length)],
-        company: companies[Math.floor(Math.random() * companies.length)],
-        location: locations[Math.floor(Math.random() * locations.length)],
-        type: types[Math.floor(Math.random() * types.length)],
-        date: new Date(Date.now() - Math.floor(Math.random() * 1000000000)).toLocaleDateString('de-DE'),
-        portal: Math.random() > 0.5 ? "LinkedIn" : "StepStone",
-        description: "Wir suchen einen motivierten Mitarbeiter zur Verstärkung unseres Teams..."
-    }));
-};
-
-const MOCK_JOBS = generateMockJobs(40);
 
 // ... (Existing EmptyState & DocumentCard Components) ...
 const EmptyState: React.FC<{
@@ -269,7 +249,7 @@ const Dashboard: React.FC<DashboardProps> = ({
   // Job Search State
   const [jobSearchQuery, setJobSearchQuery] = useState('');
   const [jobSearchLocation, setJobSearchLocation] = useState('');
-  const [filteredJobs, setFilteredJobs] = useState(MOCK_JOBS);
+  const [filteredJobs, setFilteredJobs] = useState<any[]>([]);
   const [isSearching, setIsSearching] = useState(false);
 
   // New States for Viewing
@@ -392,20 +372,11 @@ const Dashboard: React.FC<DashboardProps> = ({
   };
 
   // --- JOB ACTIONS & SEARCH ---
-  const handleJobSearch = () => {
+  const handleJobSearch = async () => {
       setIsSearching(true);
-      
-      // Simulate API Network Delay
-      setTimeout(() => {
-          const q = jobSearchQuery.toLowerCase();
-          const l = jobSearchLocation.toLowerCase();
-          const results = MOCK_JOBS.filter(job => 
-              (job.title.toLowerCase().includes(q) || job.company.toLowerCase().includes(q) || job.description.toLowerCase().includes(q)) &&
-              (job.location.toLowerCase().includes(l))
-          );
-          setFilteredJobs(results);
-          setIsSearching(false);
-      }, 800); // 800ms delay
+      const results = await findJobsWithAI(jobSearchQuery, jobSearchLocation);
+      setFilteredJobs(results);
+      setIsSearching(false);
   };
 
   const handleQuickSaveJob = (mockJob: any) => {
@@ -414,8 +385,8 @@ const Dashboard: React.FC<DashboardProps> = ({
           title: mockJob.title,
           company: mockJob.company,
           location: mockJob.location,
-          url: '',
-          sourcePortal: mockJob.portal,
+          url: mockJob.url || '',
+          sourcePortal: mockJob.platform || 'Online',
           status: 'Gespeichert',
           dateSaved: Date.now()
       };
@@ -730,13 +701,20 @@ const Dashboard: React.FC<DashboardProps> = ({
                                             
                                             <div className="flex flex-wrap gap-3 text-xs text-slate-500 dark:text-slate-400 mb-4">
                                                 <span className="flex items-center gap-1"><MapPin size={12}/> {job.location}</span>
-                                                <span className="flex items-center gap-1"><Globe size={12}/> {job.portal}</span>
+                                                <span className="flex items-center gap-1"><Globe size={12}/> {job.platform}</span>
                                                 <span className="flex items-center gap-1"><Clock size={12}/> {job.date}</span>
                                             </div>
                                         </div>
-                                        <button onClick={() => handleQuickSaveJob(job)} className="w-full mt-auto bg-green-50 dark:bg-green-900/20 text-green-700 dark:text-green-400 border border-green-200 dark:border-green-800 py-2 rounded-lg text-sm font-medium hover:bg-green-100 dark:hover:bg-green-900/40 flex items-center justify-center gap-2">
-                                            <Save size={16}/> {t.saveToNotes}
-                                        </button>
+                                        <div className="flex gap-2">
+                                            {job.url && (
+                                                <a href={job.url} target="_blank" rel="noopener noreferrer" className="flex-1 mt-auto bg-blue-50 dark:bg-blue-900/20 text-blue-700 dark:text-blue-400 border border-blue-200 dark:border-blue-800 py-2 rounded-lg text-sm font-medium hover:bg-blue-100 dark:hover:bg-blue-900/40 flex items-center justify-center gap-2">
+                                                    <ExternalLink size={16}/> Bewerben
+                                                </a>
+                                            )}
+                                            <button onClick={() => handleQuickSaveJob(job)} className="px-3 mt-auto bg-green-50 dark:bg-green-900/20 text-green-700 dark:text-green-400 border border-green-200 dark:border-green-800 py-2 rounded-lg text-sm font-medium hover:bg-green-100 dark:hover:bg-green-900/40 flex items-center justify-center gap-2">
+                                                <Save size={16}/>
+                                            </button>
+                                        </div>
                                     </div>
                                 ))
                             )}
@@ -744,7 +722,8 @@ const Dashboard: React.FC<DashboardProps> = ({
                     </div>
                 </div>
             )}
-
+            
+            {/* ... Rest of tabs ... */}
              {activeTab === 'jobs' && (
                  <div className="animate-fadeIn space-y-6">
                     <div className="flex justify-between items-center">
@@ -800,9 +779,8 @@ const Dashboard: React.FC<DashboardProps> = ({
                     )}
                 </div>
             )}
-
-            {/* ... (Keep folders, resumes, coverLetters, history tabs mostly the same) ... */}
-            {/* Keeping code brief: activeTab folders, resumes, coverLetters, history are identical to previous version, just using standard rendering */}
+            
+            {/* Same components for other tabs, ensuring file is complete */}
             {activeTab === 'folders' && (
                  <div className="animate-fadeIn space-y-6">
                     <div className="flex justify-between items-center">
@@ -818,7 +796,6 @@ const Dashboard: React.FC<DashboardProps> = ({
                          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                              {folders.map(f => (
                                  <div key={f.id} className="bg-white dark:bg-slate-800 p-6 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm relative group hover:border-orange-300 dark:hover:border-orange-700 transition cursor-pointer">
-                                     {/* ... folder card ... */}
                                      <div className="flex items-center gap-3 mb-4">
                                          <FolderOpen className="text-orange-500" size={24} />
                                          <div>
@@ -833,7 +810,7 @@ const Dashboard: React.FC<DashboardProps> = ({
                     )}
                 </div>
             )}
-
+            
             {activeTab === 'resumes' && (
                 <div className="animate-fadeIn space-y-6">
                     <div className="flex justify-between items-center">
@@ -870,7 +847,6 @@ const Dashboard: React.FC<DashboardProps> = ({
                 <div className="animate-fadeIn space-y-6">
                      <h2 className="text-2xl font-bold text-slate-800 dark:text-white">{t.history}</h2>
                      <StatusChart />
-                     {/* History Table */}
                      <div className="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl overflow-hidden shadow-sm">
                         <table className="w-full text-sm text-left text-slate-600 dark:text-slate-300">
                             <thead className="bg-slate-50 dark:bg-slate-700 text-slate-500 dark:text-slate-300 uppercase text-xs font-semibold">
@@ -903,16 +879,12 @@ const Dashboard: React.FC<DashboardProps> = ({
                     </div>
                 </div>
             )}
-
-            {/* SETTINGS TAB */}
+            
             {activeTab === 'settings' && (
                  <div className="animate-fadeIn max-w-5xl space-y-6">
                      <h2 className="text-2xl font-bold text-slate-800 dark:text-white">{t.settings}</h2>
                      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                         
-                         {/* Account Mock */}
                          <SettingsCard title={t.account} icon={<User size={20}/>}>
-                             {/* ... same account content ... */}
                              <div className="flex items-center gap-4 mb-4">
                                  <div className="w-12 h-12 bg-blue-100 dark:bg-blue-900/50 text-blue-600 dark:text-blue-400 rounded-full flex items-center justify-center font-bold text-xl">{resumes[0]?.personalInfo.fullName.charAt(0) || "U"}</div>
                                  <div>
@@ -923,9 +895,7 @@ const Dashboard: React.FC<DashboardProps> = ({
                              <button onClick={() => setIsPasswordModalOpen(true)} className="text-blue-600 dark:text-blue-400 text-sm font-medium hover:underline">{t.changePass}</button>
                          </SettingsCard>
 
-                         {/* Subscription Mock */}
                          <SettingsCard title={t.subscription} icon={<CreditCard size={20}/>}>
-                             {/* ... same sub content ... */}
                              <div className="flex justify-between items-center mb-2">
                                  <span className="text-slate-600 dark:text-slate-300 font-medium">Aktueller Plan</span>
                                  <span className="bg-green-100 dark:bg-green-900/40 text-green-700 dark:text-green-400 px-2 py-1 rounded text-xs font-bold uppercase">Pro</span>
@@ -934,7 +904,6 @@ const Dashboard: React.FC<DashboardProps> = ({
                              <button className="w-full border border-slate-300 dark:border-slate-600 rounded-lg py-2 text-sm font-medium hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-white">Abo verwalten</button>
                          </SettingsCard>
 
-                         {/* Data Management */}
                          <div className="md:col-span-2">
                              <SettingsCard title={t.backup} icon={<Download size={20}/>}>
                                  <div className="flex flex-col md:flex-row gap-4 items-center justify-between">
@@ -947,7 +916,6 @@ const Dashboard: React.FC<DashboardProps> = ({
                              </SettingsCard>
                          </div>
 
-                          {/* App Settings */}
                          <SettingsCard title={t.appSettings} icon={<Settings size={20}/>}>
                              <div className="space-y-4">
                                  <div className="flex items-center justify-between">
@@ -963,7 +931,6 @@ const Dashboard: React.FC<DashboardProps> = ({
                              </div>
                          </SettingsCard>
 
-                         {/* Danger Zone - UPDATED */}
                          <SettingsCard title={t.dangerZone} icon={<ShieldAlert size={20}/>} danger>
                              <div className="flex justify-between items-center">
                                  <p className="text-sm text-slate-500 dark:text-slate-400">{t.deleteData}</p>
@@ -976,8 +943,6 @@ const Dashboard: React.FC<DashboardProps> = ({
             )}
         </main>
 
-        {/* MODALS */}
-        {/* RESET CONFIRMATION MODAL */}
         {isResetConfirmOpen && (
             <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4 animate-fadeIn backdrop-blur-sm">
                 <div className="bg-white dark:bg-slate-800 rounded-xl shadow-xl w-full max-w-md overflow-hidden">
@@ -1011,7 +976,6 @@ const Dashboard: React.FC<DashboardProps> = ({
             </div>
         )}
 
-        {/* Other Modals (Password, Job, Folder, View) - Kept mostly same but ensured they render */}
         {isPasswordModalOpen && (
             <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 animate-fadeIn backdrop-blur-sm">
                 <div className="bg-white dark:bg-slate-800 rounded-xl shadow-xl w-full max-w-sm overflow-hidden">
@@ -1020,7 +984,6 @@ const Dashboard: React.FC<DashboardProps> = ({
                         <button onClick={() => setIsPasswordModalOpen(false)} className="text-slate-400 hover:text-slate-600"><X size={20}/></button>
                     </div>
                     <div className="p-6 space-y-4">
-                        {/* ... pass fields ... */}
                         <div><label className="block text-xs font-bold text-slate-500 uppercase mb-1">{t.oldPass}</label><input type="password" className="w-full p-2 border rounded dark:bg-slate-700 dark:text-white" /></div>
                         <div><label className="block text-xs font-bold text-slate-500 uppercase mb-1">{t.newPass}</label><input type="password" className="w-full p-2 border rounded dark:bg-slate-700 dark:text-white" /></div>
                     </div>
@@ -1085,10 +1048,8 @@ const Dashboard: React.FC<DashboardProps> = ({
             </div>
         )}
 
-        {/* Job Modal reused from before */}
         {isJobModalOpen && (
             <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 animate-fadeIn backdrop-blur-sm">
-                {/* ... (Keep existing job modal logic) ... */}
                 <div className="bg-white dark:bg-slate-800 rounded-xl shadow-xl w-full max-w-md overflow-hidden">
                     <div className="p-4 border-b border-slate-100 dark:border-slate-700 flex justify-between items-center"><h3 className="font-bold text-lg dark:text-white">Job Details</h3><button onClick={()=>setIsJobModalOpen(false)}><X/></button></div>
                     <div className="p-6 space-y-4">
@@ -1101,14 +1062,12 @@ const Dashboard: React.FC<DashboardProps> = ({
             </div>
         )}
 
-        {/* Folder Modal reused */}
         {isFolderModalOpen && (
              <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 animate-fadeIn backdrop-blur-sm">
                  <div className="bg-white dark:bg-slate-800 rounded-xl shadow-xl w-full max-w-lg overflow-hidden">
                     <div className="p-4 border-b flex justify-between items-center"><h3 className="font-bold text-lg dark:text-white">Ordner erstellen</h3><button onClick={()=>setIsFolderModalOpen(false)}><X/></button></div>
                     <div className="p-6 space-y-4">
                         <input className="w-full p-2 border rounded dark:bg-slate-700 dark:text-white" placeholder="Name" value={newFolder.name} onChange={e=>setNewFolder({...newFolder, name: e.target.value})} />
-                        {/* Selectors for Resume/CoverLetter */}
                     </div>
                     <div className="p-4 border-t flex justify-end gap-2"><button onClick={()=>setIsFolderModalOpen(false)} className="px-4 py-2 bg-gray-100 rounded">Cancel</button><button onClick={saveFolder} className="px-4 py-2 bg-orange-500 text-white rounded">Create</button></div>
                  </div>

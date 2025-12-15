@@ -132,3 +132,54 @@ export const generateCoverLetter = async (
     return "Sehr geehrte Damen und Herren,\n\nleider konnte der Text nicht generiert werden. Bitte prüfen Sie Ihre Internetverbindung oder versuchen Sie es später erneut.\n\nMit freundlichen Grüßen";
   }
 };
+
+// NEW: Real Job Search using Google Search Tool
+export const findJobsWithAI = async (query: string, location: string): Promise<any[]> => {
+    if (!getApiKey()) {
+        console.warn("No API Key");
+        return [];
+    }
+
+    try {
+        const searchQuery = `Current job openings for ${query} in ${location} site:linkedin.com/jobs OR site:stepstone.de OR site:indeed.com`;
+        
+        const response = await ai.models.generateContent({
+            model: 'gemini-2.5-flash',
+            contents: `Find 5 real, active job listings for "${query}" in "${location}". 
+            
+            Return a STRICT JSON array. Each object must have:
+            - title (string)
+            - company (string)
+            - location (string)
+            - platform (string, e.g. LinkedIn, StepStone)
+            - date (string, e.g. "Vor 2 Tagen" or specific date)
+            - url (string, the direct link found in search grounding)
+            
+            Use the Google Search tool to find real data. If you find a URL in the grounding metadata, put it in the 'url' field.`,
+            config: {
+                tools: [{ googleSearch: {} }],
+                responseMimeType: "application/json"
+            }
+        });
+
+        const text = response.text;
+        
+        // Parse JSON
+        try {
+            const jobs = JSON.parse(text);
+            // Enrich with IDs if missing
+            return jobs.map((j: any, i: number) => ({
+                id: `real-job-${Date.now()}-${i}`,
+                type: 'Vollzeit', // Default guess
+                ...j
+            }));
+        } catch (e) {
+            console.error("Failed to parse job JSON", e);
+            return [];
+        }
+
+    } catch (error) {
+        console.error("Job Search Error:", error);
+        return [];
+    }
+};
