@@ -8,8 +8,9 @@ import {
 import DocumentPreview from './components/DocumentPreview';
 import { ResumeEditor, CoverLetterEditor } from './components/EditorForms';
 import Dashboard from './components/Dashboard';
-import { Layout, Briefcase, ChevronLeft, Download, FileDown, Eye, Minimize2, Edit3, Monitor } from 'lucide-react';
+import { Layout, Briefcase, ChevronLeft, Download, FileDown, Eye, Minimize2, Edit3, Monitor, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import { exportResumeToWord, exportCoverLetterToWord } from './services/wordExportService';
+import { exportToPdf } from './services/pdfExportService';
 
 const translations = {
     de: {
@@ -44,6 +45,8 @@ const App: React.FC = () => {
   // Mobile View State: 'edit' or 'preview'
   const [mobileViewMode, setMobileViewMode] = useState<'edit' | 'preview'>('edit');
   
+  // Editor Panel Visibility State
+  const [isEditorPanelVisible, setIsEditorPanelVisible] = useState(true);
   const [editorWidth, setEditorWidth] = useState(500); 
 
   // Settings: Dark Mode & Language
@@ -117,8 +120,8 @@ const App: React.FC = () => {
     setCoverLetters([newLetter, ...coverLetters]); setCurrentCoverLetterId(newLetter.id); setActiveTab('cover-letter'); setView('editor');
   };
 
-  const handleEditResume = (id: string) => { setCurrentResumeId(id); setActiveTab('resume'); setView('editor'); setMobileViewMode('edit'); };
-  const handleEditCoverLetter = (id: string) => { setCurrentCoverLetterId(id); setActiveTab('cover-letter'); setView('editor'); setMobileViewMode('edit'); };
+  const handleEditResume = (id: string) => { setCurrentResumeId(id); setActiveTab('resume'); setView('editor'); setMobileViewMode('edit'); setIsEditorPanelVisible(true); };
+  const handleEditCoverLetter = (id: string) => { setCurrentCoverLetterId(id); setActiveTab('cover-letter'); setView('editor'); setMobileViewMode('edit'); setIsEditorPanelVisible(true); };
   const handleDeleteResume = (id: string) => { if (confirm('Wirklich löschen?')) setResumes(resumes.filter(r => r.id !== id)); };
   const handleDeleteCoverLetter = (id: string) => { if (confirm('Wirklich löschen?')) setCoverLetters(coverLetters.filter(c => c.id !== id)); };
   const handleDuplicateResume = (r: ResumeData) => setResumes([{...r, id: Date.now().toString(), title: r.title + ' (Kopie)'}, ...resumes]);
@@ -143,10 +146,13 @@ const App: React.FC = () => {
   };
 
   const handleDownloadPDF = () => {
-    const originalTitle = document.title;
-    document.title = (activeTab === 'resume' ? activeResume.title : activeCoverLetter.title).replace(/[^a-z0-9]/gi, '_');
-    window.print();
-    document.title = originalTitle;
+    // Determine filename
+    const title = activeTab === 'resume' 
+        ? (activeResume ? activeResume.title : 'Lebenslauf') 
+        : (activeCoverLetter ? activeCoverLetter.title : 'Anschreiben');
+    
+    // Call Service
+    exportToPdf('document-preview-target', title.replace(/[^a-z0-9]/gi, '_'));
   };
 
   const handleWordDownload = () => {
@@ -207,6 +213,12 @@ const App: React.FC = () => {
              <div className="flex items-center gap-4">
               <button onClick={() => setView('dashboard')} className="flex items-center gap-1 text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:hover:text-white transition text-sm font-medium"><ChevronLeft size={18} /> <span className="hidden sm:inline">{t.dashboard}</span></button>
               <div className="h-6 w-px bg-gray-300 dark:bg-slate-600 hidden md:block"></div>
+              
+              {/* Toggle Editor Panel Button */}
+              <button onClick={() => setIsEditorPanelVisible(!isEditorPanelVisible)} className="p-2 rounded text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-700" title={isEditorPanelVisible ? "Menü einklappen" : "Menü ausklappen"}>
+                  {isEditorPanelVisible ? <PanelLeftClose size={18}/> : <PanelLeftOpen size={18}/>}
+              </button>
+
               <div className="hidden md:block font-semibold text-gray-700 dark:text-gray-300 truncate w-32">{hasData ? (activeTab === 'resume' ? activeResume.title : activeCoverLetter.title) : ''}</div>
             </div>
              <div className="flex bg-gray-100 dark:bg-slate-700 p-1 rounded-lg ml-auto mr-4 md:mr-0">
@@ -230,10 +242,10 @@ const App: React.FC = () => {
         {!isPreviewFull && (
           <>
             <div 
-              style={{ width: window.innerWidth < 768 ? '100%' : editorWidth }} 
-              className={`bg-white dark:bg-slate-800 border-r border-gray-200 dark:border-slate-700 overflow-y-auto z-10 flex flex-col flex-shrink-0 editor-panel transition-all ${mobileViewMode === 'preview' ? 'hidden md:flex' : 'flex'}`}
+              style={{ width: window.innerWidth < 768 ? '100%' : (isEditorPanelVisible ? editorWidth : 0), opacity: isEditorPanelVisible ? 1 : 0, padding: isEditorPanelVisible ? undefined : 0 }} 
+              className={`bg-white dark:bg-slate-800 border-r border-gray-200 dark:border-slate-700 overflow-y-auto z-10 flex flex-col flex-shrink-0 editor-panel transition-all duration-300 ease-in-out ${mobileViewMode === 'preview' ? 'hidden md:flex' : 'flex'}`}
             >
-              <div className="p-6 pb-32 md:pb-6">
+              <div className={`p-6 pb-32 md:pb-6 transition-opacity duration-200 ${isEditorPanelVisible ? 'opacity-100' : 'opacity-0 hidden'}`}>
                 {activeTab === 'resume' ? (
                     activeResume ? (
                         <ResumeEditor 
@@ -263,8 +275,8 @@ const App: React.FC = () => {
               </div>
             </div>
             
-            {/* Resizer Handle (Hidden on Mobile) */}
-            <div onMouseDown={handleMouseDown} className="hidden md:block w-1 bg-gray-200 dark:bg-slate-700 hover:bg-brand-400 dark:hover:bg-brand-500 cursor-col-resize z-20 flex-shrink-0 transition-colors" />
+            {/* Resizer Handle (Hidden on Mobile or when collapsed) */}
+            {isEditorPanelVisible && <div onMouseDown={handleMouseDown} className="hidden md:block w-1 bg-gray-200 dark:bg-slate-700 hover:bg-brand-400 dark:hover:bg-brand-500 cursor-col-resize z-20 flex-shrink-0 transition-colors" />}
           </>
         )}
 
@@ -277,7 +289,8 @@ const App: React.FC = () => {
           )}
           
           <div className={`w-full min-h-full flex justify-center py-10 ${isPreviewFull ? 'items-start' : 'items-start'}`}>
-            <div className={`origin-top transition-transform duration-200 ease-in-out print-scale-reset w-fit ${isPreviewFull ? 'scale-100' : 'scale-[0.5] sm:scale-[0.6] md:scale-[0.7] lg:scale-[0.8] xl:scale-[0.9]'}`}>
+            {/* Added ID for PDF Generation Target */}
+            <div id="document-preview-target" className={`origin-top transition-transform duration-200 ease-in-out print-scale-reset w-fit ${isPreviewFull ? 'scale-100' : 'scale-[0.5] sm:scale-[0.6] md:scale-[0.7] lg:scale-[0.8] xl:scale-[0.9]'}`}>
                {hasData && <DocumentPreview type={activeTab} resumeData={activeResume} coverLetterData={activeCoverLetter} template={template} design={design} onPhotoUpload={handlePhotoUpload} isEditing={!isPreviewFull && mobileViewMode === 'edit'} />}
             </div>
           </div>
